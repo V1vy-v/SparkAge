@@ -1,0 +1,17 @@
+{
+    "name": "SparkAge.Server",
+    "rootNamespace": "SparkAge.Server",
+    "references": [
+        "SparkAge.Core",
+        "SparkAge.Protocol"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

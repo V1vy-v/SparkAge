@@ -1,0 +1,22 @@
+{
+    "name": "SparkAge.Client",
+    "rootNamespace": "SparkAge",
+    "references": [
+        "SparkAge.Core",
+        "SparkAge.Protocol",
+        "SparkAge.Config",
+        "SparkAge.Server",
+        "Mirror",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

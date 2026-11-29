@@ -50,13 +50,16 @@
 Core       纯 C#：世界状态 + 规则 + 命令            → SparkAge.Core.asmdef（noEngineReferences）
 Protocol   线上格式与同步桥：NetworkMessage + WorldSync → SparkAge.Protocol.asmdef（→ Core, Mirror）
 Config     ScriptableObject → Core 纯数据            → SparkAge.Config.asmdef（→ Core）
-Server     权威会话、命令校验、AI、存档               → 待建（M3）
-Client     连接、增量应用、表现、输入                 → 待建（M3）
-Bootstrap  启动装配，按参数决定 Host/DS/Client        → 待建（M3）
+Server     指令执行、权威会话、存档                  → SparkAge.Server.asmdef（→ Core, Protocol）
+Client     连接、输入、表现、UI、AI 编排             → SparkAge.Client.asmdef（→ 以上全部 + Mirror）
+Bootstrap  启动装配（Main + Assembly-CSharp）        → 待建：按参数决定 Host/DS/Client
 ```
 
-现有目录对应关系：`Assets/Scripts/Core`、`Assets/Scripts/Protocol`、`Assets/Scripts/Config` 已按上表落地；
-`Controller/`、`View/`、`Framework/` 仍编译进 `Assembly-CSharp`，等 M3 再拆进 `Server/` 与 `Client/`。
+目录：`Assets/Scripts/{Core,Protocol,Config,Server,Client}`，五个 asmdef 已全部落地；
+`Assembly-CSharp` 只剩 `Main.cs` 与 `TEST.cs`。
+
+依赖方向（编译期强制）：`Client → Server → {Protocol, Config} → Core`，`Client` 另可直接引用 `Protocol/Config/Core`。
+**Server 不能引用 Client**——服务端要用的东西必须下沉到 Core/Protocol/Server。
 
 ### 依赖与边界
 
@@ -85,9 +88,9 @@ Bootstrap  启动装配，按参数决定 Host/DS/Client        → 待建（M3�
 
 ## 当前代码现状（legacy，务必注意）
 
-- `Assets/Scripts` 正在从 MVC 迁移：`Core`（纯规则，已隔离）、`Protocol`（消息 + WorldSync）、`Config`（SO 装配）已就位；`Controller/`、`View/`、`UI/`、`Framework/` 仍在 `Assembly-CSharp`。
-- `GameController` 已按职责拆成三个 partial 文件：`GameController.cs`（流程与装配）、`GameController.Commands.cs`（指令校验与执行）、`GameController.Presentation.cs`（Hint → 事件/UI）。**仍然是一个类**，下一步才提取成独立类并落到 Server/Client 程序集。
-- **不要继续往 `GameController` 里加逻辑**，也不要在 `Core` 下新增 `MonoBehaviour` 或引用 UnityEngine。
+- `Assets/Scripts` 已完成程序集拆分：`Core`（纯规则）、`Protocol`（消息 + WorldSync）、`Config`（SO 装配）、`Server`（`CommandExecutor`）、`Client`（Controller/View/UI/Framework/AudioMgr 全在这里）。
+- `GameController` 仍是 Client 侧的门面：流程与装配在 `GameController.cs`，指令入口在 `GameController.Commands.cs`（只是转发给 `CommandExecutor`），表现胶水在 `GameController.Presentation.cs`。
+- **不要继续往 `GameController` 里加逻辑**，也不要在 `Core` 下新增 `MonoBehaviour` 或引用 UnityEngine；新规则进 `Core/Rules`，新表现进 Client。
 - 测试在 `Assets/Editor/Tests`（EditMode）。新增规则逻辑优先补用例，纯逻辑测试不需要进 Play 模式。
 - 第三方目录不可改：`Assets/Mirror`、`Assets/ParrelSync`、`Assets/TextMesh Pro`、`Assets/Plugins`。
 - 生成物不可改、不可提交：`Library/`、`Temp/`、`obj/`、`Logs/`、`Build/`、`UserSettings/`。

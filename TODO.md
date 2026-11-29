@@ -57,6 +57,8 @@
 
 ## 三、已完成
 
+- 2026-11-29：**程序集拆分完成** —— 新增 `SparkAge.Server`（`CommandExecutor` / `ExecuteResult`）与 `SparkAge.Client`（Controller / View / Framework / AudioMgr），`Assembly-CSharp` 只剩 `Main.cs` 与 `TEST.cs`；依赖方向 `Client → Server → Protocol/Config → Core` 由 asmdef 强制，5 个程序集全部产出 DLL，测试 6/6。
+- 2026-11-29：**服务端与表现解耦** —— `GameController.Commands` 不再触发 View 事件、不再直接调 UI；主机本地表现改走 `ExecuteAndBroadcast → PresentLocal → ApplyHint` 同一条路径；`UIManager` 由全局单例改为 `Main` 创建并注入（面板由 UIManager 创建时 `Bind`）。
 - 2026-11-29：**M3 第一步** —— 棋盘规则抽到 `Core/Rules/BoardRules`（`CanPass` / `CanStand` / `CanFoundCity` / `GetReachableTiles` / 出生点搜索），`GameState` 只留一行转发；`GameController` 按职责拆成三个 partial 文件（流程 / 指令执行 / 表现胶水），新增地图角落出生点回归用例，测试 6/6 通过。
 - 2026-11-29：**M2 指令层完成** —— `Core/Orders` → `Core/Commands`（带 `MatchId/Turn/Seq`）；`CommandMsg` 不再携带 `PlayerId`，身份由服务端按连接反查（修 B-09）；服务端做对局/回合/序号三重校验并丢弃过期与重复包；顺带修 B-02、B-04、B-10；EditMode 测试 5/5 通过。
 - 2026-11-29：**M1 架构搬迁完成** —— `Model/` → `Core/`（`SparkAge.Core`，`noEngineReferences` 强制零引擎）、消息 → `Protocol/`（新增 `WorldSync`）、`Config` 独立程序集；`GameState.Init(seed)` 去掉对 `NetworkMgr` 的依赖；Unity 2022.3 batchmode 编译零错误。

@@ -1,4 +1,4 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Config;
 using SparkAge.Controller.Ai;
 using SparkAge.Controller.Network;
@@ -10,6 +10,7 @@ using SparkAge.Core.Ai;
 using SparkAge.Core.Cities;
 using SparkAge.Core.Hex;
 using SparkAge.Core.Commands;
+using SparkAge.Server;
 using SparkAge.Core.Players;
 using SparkAge.Core.Units;
 using SparkAge.View;

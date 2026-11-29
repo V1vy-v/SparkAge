@@ -1,27 +1,14 @@
-﻿using Mirror;
-using SparkAge.Config;
-using SparkAge.Controller.Ai;
-using SparkAge.Controller.Network;
-using SparkAge.Protocol;
-using SparkAge.Framework.EventCenter;
-using SparkAge.Framework.Hex;
-using SparkAge.Core;
-using SparkAge.Core.Ai;
+﻿using SparkAge.Core;
 using SparkAge.Core.Cities;
-using SparkAge.Core.Hex;
 using SparkAge.Core.Commands;
+using SparkAge.Core.Hex;
 using SparkAge.Core.Players;
 using SparkAge.Core.Units;
-using SparkAge.View;
-using SparkAge.View.UI;
-using System.Collections;
+using SparkAge.Protocol;
 using System.Collections.Generic;
-using UnityEngine;
-using static SparkAge.Controller.GameController;
-using static SparkAge.Framework.EventCenter.EventDefine;
 using static SparkAge.Core.GameState;
 
-namespace SparkAge.Controller
+namespace SparkAge.Server
 {
     /// <summary>
     /// 服务端指令执行器：只依赖 GameState，不接触 View / UI / 事件中心。
