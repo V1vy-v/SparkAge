@@ -58,7 +58,7 @@ Bootstrap  启动装配（Main + Assembly-CSharp）        → 待建：按参�
 ```
 
 目录：`Assets/Scripts/{Core,Protocol,Config,Server,Client}`，五个 asmdef 已全部落地；
-`Assembly-CSharp` 只剩 `Main.cs` 与 `TEST.cs`。
+`Assembly-CSharp` 只剩 `Main.cs`（组合根）。
 
 依赖方向（编译期强制）：`Client → Server → {Protocol, Config} → Core`，`Client` 另可直接引用 `Protocol/Config/Core`。
 **Server 不能引用 Client**——服务端要用的东西必须下沉到 Core/Protocol/Server。
