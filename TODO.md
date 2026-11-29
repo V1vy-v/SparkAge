@@ -57,6 +57,7 @@
 
 ## 三、已完成
 
+- 2026-11-29：**GamePresenter 抽出** —— Hint → 事件/UI 的翻译从 `GameController` 移到 `Client/Presentation/GamePresenter.cs`，阶段切换通过回调交还控制器；`GameController.Presentation.cs` 只剩网络消息入口与流程恢复。
 - 2026-11-29：**程序集拆分完成** —— 新增 `SparkAge.Server`（`CommandExecutor` / `ExecuteResult`）与 `SparkAge.Client`（Controller / View / Framework / AudioMgr），`Assembly-CSharp` 只剩 `Main.cs` 与 `TEST.cs`；依赖方向 `Client → Server → Protocol/Config → Core` 由 asmdef 强制，5 个程序集全部产出 DLL，测试 6/6。
 - 2026-11-29：**服务端与表现解耦** —— `GameController.Commands` 不再触发 View 事件、不再直接调 UI；主机本地表现改走 `ExecuteAndBroadcast → PresentLocal → ApplyHint` 同一条路径；`UIManager` 由全局单例改为 `Main` 创建并注入（面板由 UIManager 创建时 `Bind`）。
 - 2026-11-29：**M3 第一步** —— 棋盘规则抽到 `Core/Rules/BoardRules`（`CanPass` / `CanStand` / `CanFoundCity` / `GetReachableTiles` / 出生点搜索），`GameState` 只留一行转发；`GameController` 按职责拆成三个 partial 文件（流程 / 指令执行 / 表现胶水），新增地图角落出生点回归用例，测试 6/6 通过。

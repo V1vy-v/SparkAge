@@ -89,7 +89,8 @@ Bootstrap  启动装配（Main + Assembly-CSharp）        → 待建：按参�
 ## 当前代码现状（legacy，务必注意）
 
 - `Assets/Scripts` 已完成程序集拆分：`Core`（纯规则）、`Protocol`（消息 + WorldSync）、`Config`（SO 装配）、`Server`（`CommandExecutor`）、`Client`（Controller/View/UI/Framework/AudioMgr 全在这里）。
-- `GameController` 仍是 Client 侧的门面：流程与装配在 `GameController.cs`，指令入口在 `GameController.Commands.cs`（只是转发给 `CommandExecutor`），表现胶水在 `GameController.Presentation.cs`。
+- `GameController` 现在只剩门面职责：流程与装配在 `GameController.cs`，指令入口在 `GameController.Commands.cs`（转发给 `Server.CommandExecutor`），网络消息入口在 `GameController.Presentation.cs`（转发给 `Client.GamePresenter`）。
+- 新的表现逻辑写进 `Assets/Scripts/Client/Presentation/GamePresenter.cs`；新的规则逻辑写进 `Assets/Scripts/Core/Rules/`。
 - **不要继续往 `GameController` 里加逻辑**，也不要在 `Core` 下新增 `MonoBehaviour` 或引用 UnityEngine；新规则进 `Core/Rules`，新表现进 Client。
 - 测试在 `Assets/Editor/Tests`（EditMode）。新增规则逻辑优先补用例，纯逻辑测试不需要进 Play 模式。
 - 第三方目录不可改：`Assets/Mirror`、`Assets/ParrelSync`、`Assets/TextMesh Pro`、`Assets/Plugins`。

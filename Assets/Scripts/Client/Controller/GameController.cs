@@ -1,4 +1,5 @@
 ﻿using Mirror;
+using SparkAge.Client;
 using SparkAge.Config;
 using SparkAge.Controller.Ai;
 using SparkAge.Controller.Network;
@@ -176,6 +177,13 @@ namespace SparkAge.Controller
 
             cityView = gameObject.AddComponent<CityView>();
             cityView.Init(state, hexSize);
+
+            presenter = new GamePresenter(
+                state,
+                UI,
+                () => IsMyTurn,
+                () => (curPlayerName, curCharacterName),
+                () => phase = GamePhase.Animating);
 
             gameObject.GetComponent<HealthBarMgr>().Init(state, unitView, cityView, Camera.main, UI.CanvasRect);
         }
