@@ -1,4 +1,4 @@
-﻿# TODO — 星火纪元（SparkAge）
+# TODO — 星火纪元（SparkAge）
 
 > 本文件是**缺陷与路线图**的唯一清单。规则见 [AGENTS.md](AGENTS.md)。
 > 约定：修完把 `状态` 改成 `✅ 已修 <commit>`；新增缺陷按 B-xx 顺延编号，不要复用旧号。
@@ -29,19 +29,19 @@
 | B-12 | 相机初始化把六边形尺寸硬编码成 1，与 `GameController.hexSize` 不一致时视野偏移 | `Assets/Scripts/View/CameraController.cs:31` | 由 `GameController` 传入实际 `hexSize` | ✅ 已修（M4） |
 | B-13 | 两套音量系统：`GameSettings` 走 `AudioListener.volume`，`SettingPanel` 又直接改 `AudioMgr`；都不持久化，音效滑条/开关是空实现 | `Assets/Scripts/Framework/GameSettings.cs:50`、`Assets/Scripts/View/UI/SettingPanel.cs:21-42` | 统一到一套（建议 AudioMixer + `GameSettings` 持久化），面板只调 `GameSettings` | ✅ 已修（M4） |
 | B-14 | 昵称每次启动被清空：`Main` 先 `Reset()` 再 `DeleteLegacySave()`，登录框永远为空 | `Assets/Scripts/Main.cs:10-11` | 保留“每次会话重新输入”的意图，但要删掉误导性的遗留清理，或改为记住上次昵称 | ✅ 已修（M4） |
-| B-15 | AI 槽位 `Ready` 恒为 true，导致“四人全准备”实际只等人类，与注释/文案不符 | `Assets/Scripts/Protocol/NetMessages.cs:36-42` | 明确“AI 视为已准备”的规则并写进注释，或改为按实际人数判断开局 | ☐ 待修 |
+| B-15 | AI 槽位 `Ready` 恒为 true，导致“四人全准备”实际只等人类，与注释/文案不符 | `Assets/Scripts/Protocol/NetMessages.cs:36-42` | 明确“AI 视为已准备”的规则并写进注释，或改为按实际人数判断开局 | ✅ 已修（M4） |
 | B-16 | `OrderMsg` 未知类型落进 `default`，`ToMsg/ToOrder` 默认分支等价于 `MoveUnit`，未来加订单易误判 | `Assets/Scripts/Controller/Network/NetworkMgr.cs:342-344`、`Assets/Scripts/Controller/Network/NetworkMgr.cs:362-364` | 加 `Invalid/Unknown` 枚举值并在两端显式拒绝 | ✅ 已修（M4） |
 
 ### P2 — 清理
 
 | ID | 问题 | 位置 | 修复建议 | 状态 |
 |---|---|---|---|---|
-| B-17 | `TEST.cs` 是遗留调试脚本（挂 `MeshFilter` 跑 `HexMeshFactory`） | `Assets/Scripts/TEST.cs` | 确认无引用后删除 | ☐ 待修 |
-| B-18 | `EventCenter.Clear()` 全工程无人调用，切场景后订阅残留 | `Assets/Scripts/Framework/EventCenter/EventCenter.cs:113` | 在场景卸载/会话结束时清理，或改为随 Session 生命周期管理 | ☐ 待修 |
+| B-17 | `TEST.cs` 是遗留调试脚本（挂 `MeshFilter` 跑 `HexMeshFactory`） | `Assets/Scripts/TEST.cs` | 确认无引用后删除 | ✅ 文件已删除 |
+| B-18 | `EventCenter.Clear()` 全工程无人调用，切场景后订阅残留 | `Assets/Scripts/Framework/EventCenter/EventCenter.cs:113` | 在场景卸载/会话结束时清理，或改为随 Session 生命周期管理 | ✅ 已修（M4） |
 | B-19 | `UIManager.IsBlockingUI` 定义后从未使用 | `Assets/Scripts/View/UI/UIManager.cs:20` | 删除或接入输入判定 | ✅ 已修（M4） |
 | B-20 | `CityView.RemoveCity` 空实现，`RemoveCityEvent` 从未触发 | `Assets/Scripts/View/CityView.cs:124`、`Assets/Scripts/Framework/EventCenter/EventDefine.cs:65` | 要么实现，要么删掉事件与空方法 | ✅ 已修（M4） |
 | B-21 | `GameState.Init` 里 `points` 取了却没用；`CreateInitialUnits` 假定玩家数 ≤ 4 | `Assets/Scripts/Core/GameState.cs:64`、`Assets/Scripts/Core/GameState.cs:71-81` | 删除冗余变量；对玩家数做上限校验（槽位固定 4） | ✅ 已修（M4） |
-| B-22 | 永不产生的失败原因枚举：`WrongCityID` / `WrongUnitID` 从不返回 | `Assets/Scripts/Core/GameState.cs:542`、`Assets/Scripts/Core/GameState.cs:582` | 补校验或删除枚举值 | ☐ 待修 |
+| B-22 | 永不产生的失败原因枚举：`WrongCityID` / `WrongUnitID` 从不返回 | `Assets/Scripts/Core/GameState.cs:542`、`Assets/Scripts/Core/GameState.cs:582` | 补校验或删除枚举值 | ✅ 已修（M4） |
 
 ## 二、路线图（对齐 AGENTS.md 的目标）
 
@@ -57,6 +57,7 @@
 
 ## 三、已完成
 
+- 2026-11-30：**缺陷清单清零** —— 修 B-15（准备判定改为显式「人类槽位全部就绪」，AI 空位恒为已准备）、B-18（开局前 `EventCenter.Clear()`，血条层重开一局时清理残留对象）、B-22（删掉永不产生的 `WrongUnitID` / `WrongCityID` 枚举与文案分支）、B-17（`TEST.cs` 已移除）。至此 22 条缺陷全部处理完毕。
 - 2026-11-30：**缺陷修复 + 目录整理** —— 修 B-01（地块重复创建）、B-03（高亮池越界）、B-05（城市易主不换模型）、B-06（攻城不重算角色加成）、B-07（小地图除零）、B-08（配置/预制体缺失空引用）、B-11（友军格误入可移动高亮）、B-12（相机硬编码尺寸）、B-20（`RemoveCity` 空实现）；新增 `GameState.MarkDead` 统一死亡登记，修掉主机端 `FoundCity` 演出的 `NullReferenceException`。
 - 2026-11-30：**目录整理** —— SO 资产移到 `Assets/Configs/`；`Client/UI` 拆为 `Core / Panels / Widgets / World`；`Client/View` 拆为 `Camera / Map / Units / Cities`；血条改为 UI 统一管理（`WorldHealthBarLayer` 挂在 Canvas/HealthBarRoot，由 `UIManager` 创建），`HealthBarUI` → `HealthBarView`，`ViewTools` → `PlayerColors`。
 - 2026-11-29：**GamePresenter 抽出** —— Hint → 事件/UI 的翻译从 `GameController` 移到 `Client/Presentation/GamePresenter.cs`，阶段切换通过回调交还控制器；`GameController.Presentation.cs` 只剩网络消息入口与流程恢复。

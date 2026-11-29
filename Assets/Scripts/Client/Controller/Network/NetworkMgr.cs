@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Config;
 using SparkAge.Core.Commands;
 using SparkAge.Server;
@@ -112,6 +112,17 @@ namespace SparkAge.Controller.Network
             //广播槽位信息
             NetworkServer.SendToAll(new RoomStateMsg { slots = slots });
         }
+        /// <summary>人类槽位是否全部就绪；空位由 AI 接管，恒为已准备</summary>
+        bool AllHumansReady()
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (!slots[i].isAI && !slots[i].Ready)
+                    return false;
+            }
+            return true;
+        }
+
         void OnPlayerReadyMsg(NetworkConnectionToClient conn, PlayerReadyMsg msg)
         {
             for (int i = 0; i < slotConns.Length; i++)
@@ -123,8 +134,9 @@ namespace SparkAge.Controller.Network
                 }
             }
             NetworkServer.SendToAll(new RoomStateMsg { slots = slots });
-            //检查是否全部准备
-            if (slots[0].Ready && slots[1].Ready && slots[2].Ready && slots[3].Ready)
+
+            // 开局条件：所有"人类"槽位都点了准备；AI 槽位恒为已准备，不参与等待
+            if (AllHumansReady())
             {
                 //此处将随机选择转化成确定选择
                 ResolveRandomCharacters();

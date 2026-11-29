@@ -1,4 +1,4 @@
-using SparkAge.Core;
+﻿using SparkAge.Core;
 using SparkAge.Core.Cities;
 using SparkAge.Core.Commands;
 using SparkAge.Core.Hex;
@@ -325,7 +325,6 @@ namespace SparkAge.Server
             => new ExecuteResult { Type = ExecuteResultType.Tip, Tip = new TipMsg { Tip = tip } };
         private static string GetMoveFailTip(MoveFailReason reason) => reason switch
         {
-            MoveFailReason.WrongUnitID => "移动失败：单位不存在",
             MoveFailReason.NoAccess => "移动失败：不是当前玩家的单位",
             MoveFailReason.InvaildPos => "移动失败：目标格无法停留",
             MoveFailReason.Unreachable => "移动失败：移动力不足",
@@ -334,7 +333,6 @@ namespace SparkAge.Server
         };
         private static string GetFoundCityFailTip(FoundCityFailReason reason) => reason switch
         {
-            FoundCityFailReason.WrongUnitID => "建城失败：单位不存在",
             FoundCityFailReason.NoAccess => "建城失败：不是当前玩家的单位",
             FoundCityFailReason.NotSettler => "建城失败：只有移民可以建城",
             FoundCityFailReason.Unbuildable => "建城失败：该地块不可建城",
@@ -344,7 +342,6 @@ namespace SparkAge.Server
         };
         private static string GetBuildUnitFailTip(BuildUnitFailReason reason) => reason switch
         {
-            BuildUnitFailReason.WrongCityID => "建造失败：城市不存在",
             BuildUnitFailReason.NoAccess => "建造失败：不是当前玩家的城市",
             BuildUnitFailReason.NotEnoughProduction => "建造失败：生产力不足",
             BuildUnitFailReason.NoUnitSpawnNear => "建造失败：城市周围没有可用地块",
@@ -352,7 +349,6 @@ namespace SparkAge.Server
         };
         private static string GetAttackUnitFailTip(AttackUnitFailReason reason) => reason switch
         {
-            AttackUnitFailReason.WrongUnitID => "攻击失败：单位不存在",
             AttackUnitFailReason.NoAccess => "攻击失败：不是当前玩家的单位",
             AttackUnitFailReason.IsSameOwner => "攻击失败：不能攻击己方单位",
             AttackUnitFailReason.IsSettler => "攻击失败：移民不能攻击",
@@ -361,8 +357,6 @@ namespace SparkAge.Server
         };
         private static string GetAttackCityFailTip(AttackCityFailReason reason) => reason switch
         {
-            AttackCityFailReason.WrongUnitID => "攻击失败：单位不存在",
-            AttackCityFailReason.WrongCityID => "攻击失败：城市不存在",
             AttackCityFailReason.NoAccess => "攻击失败：不是当前玩家的单位",
             AttackCityFailReason.IsSameOwner => "攻击失败：不能攻击己方城市",
             AttackCityFailReason.IsSettler => "攻击失败：移民不能攻击",

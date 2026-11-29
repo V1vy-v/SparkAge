@@ -32,7 +32,7 @@ namespace SparkAge.Protocol
             Ready = false;
             isAI = false;
         }
-        //重置槽位，分配给Ai
+        //重置槽位为空位：空位由 AI 接管，视为已准备
         public void Reset()
         {
             Name = "AI";

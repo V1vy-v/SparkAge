@@ -34,6 +34,9 @@ namespace SparkAge.View.UI.World
 
             root = transform as RectTransform;
 
+            // 新一局开始：清掉上一局残留的血条对象
+            RemoveAllHealthBar();
+
             healthBarPrefab = Resources.Load<HealthBarView>("Prefabs/UI/HealthBar");
             if (healthBarPrefab == null)
             {

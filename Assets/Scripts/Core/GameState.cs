@@ -1,4 +1,4 @@
-using SparkAge.Core.Cities;
+﻿using SparkAge.Core.Cities;
 using SparkAge.Core.Hex;
 using SparkAge.Core.Map;
 using SparkAge.Core.Players;
@@ -417,7 +417,7 @@ namespace SparkAge.Core
                 WinnerId = 0;
         }
 
-        public enum BuildUnitFailReason { Success, WrongCityID, NoAccess, NotEnoughProduction, NoUnitSpawnNear }
+        public enum BuildUnitFailReason { Success, NoAccess, NotEnoughProduction, NoUnitSpawnNear }
         public readonly struct BuildUnitResult
         {
             public readonly bool Success;
@@ -457,7 +457,7 @@ namespace SparkAge.Core
             return new BuildUnitResult(true, BuildUnitFailReason.Success, unit);
         }
 
-        public enum MoveFailReason { Success, WrongUnitID, NoAccess, InvaildPos, Unreachable, NoPath }
+        public enum MoveFailReason { Success, NoAccess, InvaildPos, Unreachable, NoPath }
         public readonly struct MoveResult
         {
             public readonly bool Success;
@@ -494,7 +494,7 @@ namespace SparkAge.Core
             return new MoveResult(true, MoveFailReason.Success, pathRes.Path);
         }
 
-        public enum FoundCityFailReason { Success, WrongUnitID, NoAccess, NotSettler, Unbuildable, OccupiedByUnit, OccupiedByCity}
+        public enum FoundCityFailReason { Success, NoAccess, NotSettler, Unbuildable, OccupiedByUnit, OccupiedByCity}
         public readonly struct FoundCityResult
         {
             public readonly bool Success;
@@ -544,7 +544,7 @@ namespace SparkAge.Core
         }
 
 
-        public enum AttackUnitFailReason { Success, WrongUnitID, NoAccess, IsSameOwner, IsSettler, Unreachable }
+        public enum AttackUnitFailReason { Success, NoAccess, IsSameOwner, IsSettler, Unreachable }
         public readonly struct AttackUnitResult
         {
             public readonly bool Success;
@@ -617,7 +617,7 @@ namespace SparkAge.Core
         }
 
 
-        public enum AttackCityFailReason { Success, WrongUnitID, WrongCityID, NoAccess, IsSameOwner, IsSettler, Unreachable }
+        public enum AttackCityFailReason { Success, NoAccess, IsSameOwner, IsSettler, Unreachable }
         public readonly struct AttackCityResult
         {
             public readonly bool Success;

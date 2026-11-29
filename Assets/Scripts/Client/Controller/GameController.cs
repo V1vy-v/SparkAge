@@ -99,6 +99,9 @@ namespace SparkAge.Controller
             if (UI == null)
                 Debug.LogError("GameController: UIManager 未注入。请从 BeginScene 启动，或检查 Main 是否执行。");
 
+            // 新一局开始前清掉上一局残留的订阅，避免跨场景的重复监听/悬空引用
+            EventCenter.Instance.Clear();
+
             //配置装配
             BuildGameInfo();
             //构建项目结构
