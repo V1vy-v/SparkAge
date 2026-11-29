@@ -1,4 +1,4 @@
-# TODO — 星火纪元（SparkAge）
+﻿# TODO — 星火纪元（SparkAge）
 
 > 本文件是**缺陷与路线图**的唯一清单。规则见 [AGENTS.md](AGENTS.md)。
 > 约定：修完把 `状态` 改成 `✅ 已修 <commit>`；新增缺陷按 B-xx 顺延编号，不要复用旧号。
@@ -27,10 +27,10 @@
 | B-10 | `GetPlayerId` 未命中时 `Array.FindIndex` 返回 -1，会 `IndexOutOfRange`（当前未被调用，属隐患） | `Assets/Scripts/Controller/Network/NetworkMgr.cs:25` | 找不到就返回 0 / 抛带上下文异常，不要直接索引 | ✅ 已修（M2） |
 | B-11 | 友军格被算进“可移动”高亮，但 `CanStand` 不允许停留 → 高亮可点、点了报错 | `Assets/Scripts/Core/GameState.cs:328-333` | `moveTiles` 排除己方单位占位；或允许“穿过不可停”单独标记 | ✅ 已修（M4） |
 | B-12 | 相机初始化把六边形尺寸硬编码成 1，与 `GameController.hexSize` 不一致时视野偏移 | `Assets/Scripts/View/CameraController.cs:31` | 由 `GameController` 传入实际 `hexSize` | ✅ 已修（M4） |
-| B-13 | 两套音量系统：`GameSettings` 走 `AudioListener.volume`，`SettingPanel` 又直接改 `AudioMgr`；都不持久化，音效滑条/开关是空实现 | `Assets/Scripts/Framework/GameSettings.cs:50`、`Assets/Scripts/View/UI/SettingPanel.cs:21-42` | 统一到一套（建议 AudioMixer + `GameSettings` 持久化），面板只调 `GameSettings` | ☐ 待修 |
-| B-14 | 昵称每次启动被清空：`Main` 先 `Reset()` 再 `DeleteLegacySave()`，登录框永远为空 | `Assets/Scripts/Main.cs:10-11` | 保留“每次会话重新输入”的意图，但要删掉误导性的遗留清理，或改为记住上次昵称 | ☐ 待修 |
+| B-13 | 两套音量系统：`GameSettings` 走 `AudioListener.volume`，`SettingPanel` 又直接改 `AudioMgr`；都不持久化，音效滑条/开关是空实现 | `Assets/Scripts/Framework/GameSettings.cs:50`、`Assets/Scripts/View/UI/SettingPanel.cs:21-42` | 统一到一套（建议 AudioMixer + `GameSettings` 持久化），面板只调 `GameSettings` | ✅ 已修（M4） |
+| B-14 | 昵称每次启动被清空：`Main` 先 `Reset()` 再 `DeleteLegacySave()`，登录框永远为空 | `Assets/Scripts/Main.cs:10-11` | 保留“每次会话重新输入”的意图，但要删掉误导性的遗留清理，或改为记住上次昵称 | ✅ 已修（M4） |
 | B-15 | AI 槽位 `Ready` 恒为 true，导致“四人全准备”实际只等人类，与注释/文案不符 | `Assets/Scripts/Protocol/NetMessages.cs:36-42` | 明确“AI 视为已准备”的规则并写进注释，或改为按实际人数判断开局 | ☐ 待修 |
-| B-16 | `OrderMsg` 未知类型落进 `default`，`ToMsg/ToOrder` 默认分支等价于 `MoveUnit`，未来加订单易误判 | `Assets/Scripts/Controller/Network/NetworkMgr.cs:342-344`、`Assets/Scripts/Controller/Network/NetworkMgr.cs:362-364` | 加 `Invalid/Unknown` 枚举值并在两端显式拒绝 | ☐ 待修 |
+| B-16 | `OrderMsg` 未知类型落进 `default`，`ToMsg/ToOrder` 默认分支等价于 `MoveUnit`，未来加订单易误判 | `Assets/Scripts/Controller/Network/NetworkMgr.cs:342-344`、`Assets/Scripts/Controller/Network/NetworkMgr.cs:362-364` | 加 `Invalid/Unknown` 枚举值并在两端显式拒绝 | ✅ 已修（M4） |
 
 ### P2 — 清理
 
@@ -38,9 +38,9 @@
 |---|---|---|---|---|
 | B-17 | `TEST.cs` 是遗留调试脚本（挂 `MeshFilter` 跑 `HexMeshFactory`） | `Assets/Scripts/TEST.cs` | 确认无引用后删除 | ☐ 待修 |
 | B-18 | `EventCenter.Clear()` 全工程无人调用，切场景后订阅残留 | `Assets/Scripts/Framework/EventCenter/EventCenter.cs:113` | 在场景卸载/会话结束时清理，或改为随 Session 生命周期管理 | ☐ 待修 |
-| B-19 | `UIManager.IsBlockingUI` 定义后从未使用 | `Assets/Scripts/View/UI/UIManager.cs:20` | 删除或接入输入判定 | ☐ 待修 |
+| B-19 | `UIManager.IsBlockingUI` 定义后从未使用 | `Assets/Scripts/View/UI/UIManager.cs:20` | 删除或接入输入判定 | ✅ 已修（M4） |
 | B-20 | `CityView.RemoveCity` 空实现，`RemoveCityEvent` 从未触发 | `Assets/Scripts/View/CityView.cs:124`、`Assets/Scripts/Framework/EventCenter/EventDefine.cs:65` | 要么实现，要么删掉事件与空方法 | ✅ 已修（M4） |
-| B-21 | `GameState.Init` 里 `points` 取了却没用；`CreateInitialUnits` 假定玩家数 ≤ 4 | `Assets/Scripts/Core/GameState.cs:64`、`Assets/Scripts/Core/GameState.cs:71-81` | 删除冗余变量；对玩家数做上限校验（槽位固定 4） | ☐ 待修 |
+| B-21 | `GameState.Init` 里 `points` 取了却没用；`CreateInitialUnits` 假定玩家数 ≤ 4 | `Assets/Scripts/Core/GameState.cs:64`、`Assets/Scripts/Core/GameState.cs:71-81` | 删除冗余变量；对玩家数做上限校验（槽位固定 4） | ✅ 已修（M4） |
 | B-22 | 永不产生的失败原因枚举：`WrongCityID` / `WrongUnitID` 从不返回 | `Assets/Scripts/Core/GameState.cs:542`、`Assets/Scripts/Core/GameState.cs:582` | 补校验或删除枚举值 | ☐ 待修 |
 
 ## 二、路线图（对齐 AGENTS.md 的目标）

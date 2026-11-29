@@ -37,7 +37,9 @@
 - 联机联调：`Tools > ParrelSync > Clones Manager` 新建 1–3 个克隆实例；主实例建房（Host），克隆实例输入 `127.0.0.1` 加入
 - 测试：Window > General > Test Runner（EditMode；测试在 `Assets/Editor/Tests`，目前只有 Hex/Pathfinding/GameState 几个用例，部分为空壳待补）
 - 构建：File > Build Settings → Windows x86_64 → 输出到 `Build/`
-- 编译检查（无需打开编辑器）：
+- 编译检查（无需关闭编辑器）：
+  `dotnet build SparkAge.Client.csproj -v q`（Unity 生成的 csproj，逐个构建 Core/Protocol/Config/Server/Client/Assembly-CSharp 即可，约 2 秒/个）
+- 完整校验（需要关闭编辑器，Unity 会锁工程）：
   `Unity.exe -batchmode -quit -projectPath . -logFile Logs/compile.log`，然后 grep `error CS`
 
 > 我（AI）无法替你点 Play，也无法看画面。需要验证运行结果时，请给出日志或截图；我也可以读 `Logs/Player.log`。
