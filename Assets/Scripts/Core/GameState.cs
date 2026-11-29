@@ -203,37 +203,14 @@ namespace SparkAge.Core
             return null;
         }
 
-        /// <summary>
-        /// 判断某个格子是否能经过
-        /// </summary>
-        /// <param name="hex"></param>
-        /// <param name="mover"></param>
-        /// <returns></returns>
-        public bool CanPass(HexCoord hex, Unit mover)
-            => Map.IsInMap(hex)
-            && Map.Tiles[hex].Walkable
-            && !(GetUnitAt(hex) is Unit u && u.Owner != mover.Owner)
-            && !(GetCityAt(hex) is City c && c.Owner != mover.Owner);
-        /// <summary>
-        /// 判断某个格子是否能驻留
-        /// </summary>
-        /// <param name="hex"></param>
-        /// <param name="mover"></param>
-        /// <returns></returns>
-        public bool CanStand(HexCoord hex, Unit mover)
-            => Map.IsInMap(hex)
-            && Map.Tiles[hex].Walkable
-            && GetUnitAt(hex) == null
-            && !(GetCityAt(hex) is City c && c.Owner != mover.Owner);
-        public bool CanFoundCity(HexCoord pos)
-        {
-            foreach (var city in cities)
-            {
-                if (city.Position.DistanceTo(pos) <= city.Radius * 2)
-                    return false;
-            }
-            return true;
-        }
+        /// <summary>判断某个格子是否能经过（实现在 BoardRules）</summary>
+        public bool CanPass(HexCoord hex, Unit mover) => Rules.BoardRules.CanPass(this, hex, mover);
+
+        /// <summary>判断某个格子是否能驻留（实现在 BoardRules）</summary>
+        public bool CanStand(HexCoord hex, Unit mover) => Rules.BoardRules.CanStand(this, hex, mover);
+
+        /// <summary>该格是否远离所有城市、可以建城（实现在 BoardRules）</summary>
+        public bool CanFoundCity(HexCoord pos) => Rules.BoardRules.CanFoundCity(this, pos);
 
         /// <summary>
         /// 查询地图关键位置
@@ -282,103 +259,15 @@ namespace SparkAge.Core
         }
 
 
-        /// <summary>
-        /// 查询周围出生格内可出生单位的格子
-        /// </summary>
-        /// <param name="center"></param>
-        /// <returns></returns>
-        public HexCoord? FindunitspawnNear(HexCoord center)
-        {
-            if (Map.IsInMap(center) && Map.Tiles[center].Walkable && GetUnitAt(center) == null)
-                return center;
+        /// <summary>城市周围找一个可出生地块（实现在 BoardRules）</summary>
+        public HexCoord? FindunitspawnNear(HexCoord center) => Rules.BoardRules.FindUnitSpawnNear(this, center);
 
-            for (int i = 0; i < 6; i++)
-            {
-                HexCoord point = center.Neighbor(i);
-                // 地图边缘时邻居会越界，先判断是否在地图内
-                if (!Map.IsInMap(point))
-                    continue;
-
-                if (Map.Tiles[point].Walkable && GetUnitAt(point) == null)
-                    return point;
-            }
-            return null;
-        }
-
-        /// <summary>
-        /// 根据单位位置和移动力使用扩散算法计算可到达点：对接表现层
-        /// </summary>
-        /// <param name="unit"></param>
-        /// <returns></returns>
+        /// <summary>根据单位位置和移动力计算可达/可攻击格（实现在 BoardRules）</summary>
         public (HashSet<HexCoord>, HashSet<HexCoord>) GetReachableTiles(Unit unit)
-        {
-            Dictionary<HexCoord, int> movementLeftDic = new Dictionary<HexCoord, int>();
+            => Rules.BoardRules.GetReachableTiles(this, unit);
 
-            HashSet<HexCoord> moveTiles = new HashSet<HexCoord>();
-            HashSet<HexCoord> attackTiles = new HashSet<HexCoord>();
-
-            movementLeftDic[unit.Position] = unit.MovementLeft;
-            Queue<HexCoord> queue = new();
-            queue.Enqueue(unit.Position);
-            while (queue.Count > 0)
-            {
-                HexCoord curHex = queue.Dequeue();
-
-                for (int i = 0; i < 6; i++)
-                {
-                    HexCoord newHex = curHex.Neighbor(i);
-                    //地形先不可达
-                    if (!(Map.IsInMap(newHex) && Map.Tiles[newHex].Walkable)) continue;
-                    //移动力不足
-                    int remaining = movementLeftDic[curHex] - Map.Tiles[newHex].MoveCost;
-                    if (remaining < 0) continue;
-                    //可攻击地块：不可经过
-                    if (GetCityAt(newHex) is City c && c.Owner != unit.Owner ||
-                        GetUnitAt(newHex) is Unit u && u.Owner != unit.Owner)
-                    {
-                        attackTiles.Add(newHex);
-                        continue;
-                    }
-                    //可到达地块：包含友方单位
-                    if (!movementLeftDic.TryGetValue(newHex, out int old) || remaining > old)
-                    {
-                        movementLeftDic[newHex] = remaining;
-                        queue.Enqueue(newHex);
-                        moveTiles.Add(newHex);
-                    }
-                }
-            }
-            return (moveTiles, attackTiles);
-        }
-
-        /// <summary>
-        /// BFS算法搜索初始出生点的地块
-        /// </summary>
-        /// <param name="center"></param>
-        /// <returns></returns>
-        public HexCoord? FindSpawnPoint(HexCoord center)
-        {
-            Queue<HexCoord> queue = new();
-            List<HexCoord> visited = new List<HexCoord> { center };
-            queue.Enqueue(center);
-            while (queue.Count > 0)
-            {
-                HexCoord curHex = queue.Dequeue();
-                if (Map.Tiles[curHex].Walkable)
-                    return curHex;
-
-                for (int i = 0; i < 6; i++)
-                {
-                    HexCoord newHex = curHex.Neighbor(i);
-                    if (Map.IsInMap(newHex) && !visited.Contains(newHex))
-                    {
-                        queue.Enqueue(newHex);
-                        visited.Add(newHex);
-                    }
-                }
-            }
-            return null;
-        }
+        /// <summary>从某点开始 BFS 找最近的可行走地块（实现在 BoardRules）</summary>
+        public HexCoord? FindSpawnPoint(HexCoord center) => Rules.BoardRules.FindSpawnPoint(this, center);
         #endregion
 
         #region 二、同步侧状态写入 API（由 Protocol 层的 WorldSync 调用）

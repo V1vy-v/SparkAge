@@ -37,4 +37,13 @@ public class GameStateTests
         Assert.IsFalse(res.Item1.Contains(new HexCoord(3, 2)));   // 山本身不可达
         Assert.IsFalse(res.Item1.Contains(new HexCoord(4, 2)));   // 山后面也不可达
     }
+
+    [Test]
+    public void SpawnNear_BlockedMapCorner_DoesNotThrow()
+    {
+        // 角落不可通行时，只应在地图内的邻居里找，不能越界访问 Tiles
+        var state = MakeMap((new HexCoord(0, 0), TerrainType.Water));
+        var res = state.FindunitspawnNear(new HexCoord(0, 0));
+        Assert.IsNotNull(res);
+    }
 }

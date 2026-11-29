@@ -85,7 +85,8 @@ Bootstrap  启动装配，按参数决定 Host/DS/Client        → 待建（M3�
 
 ## 当前代码现状（legacy，务必注意）
 
-- `Assets/Scripts` 正在从 MVC 迁移：`Core`（纯规则，已隔离）、`Protocol`（消息 + WorldSync）、`Config`（SO 装配）已就位；`Controller/`、`View/`、`UI/`、`Framework/` 仍在 `Assembly-CSharp`。重点待拆文件：`Controller/GameController.cs`（约 1000 行，上帝类）。
+- `Assets/Scripts` 正在从 MVC 迁移：`Core`（纯规则，已隔离）、`Protocol`（消息 + WorldSync）、`Config`（SO 装配）已就位；`Controller/`、`View/`、`UI/`、`Framework/` 仍在 `Assembly-CSharp`。
+- `GameController` 已按职责拆成三个 partial 文件：`GameController.cs`（流程与装配）、`GameController.Commands.cs`（指令校验与执行）、`GameController.Presentation.cs`（Hint → 事件/UI）。**仍然是一个类**，下一步才提取成独立类并落到 Server/Client 程序集。
 - **不要继续往 `GameController` 里加逻辑**，也不要在 `Core` 下新增 `MonoBehaviour` 或引用 UnityEngine。
 - 测试在 `Assets/Editor/Tests`（EditMode）。新增规则逻辑优先补用例，纯逻辑测试不需要进 Play 模式。
 - 第三方目录不可改：`Assets/Mirror`、`Assets/ParrelSync`、`Assets/TextMesh Pro`、`Assets/Plugins`。
