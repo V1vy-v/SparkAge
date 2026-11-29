@@ -1,11 +1,8 @@
-using ParrelSync.Update;
-using SparkAge.Config;
-using SparkAge.Controller.Network;
-using SparkAge.Framework.EventCenter;
+﻿using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
-using SparkAge.Model;
-using SparkAge.Model.Cities;
-using SparkAge.Model.Hex;
+using SparkAge.Core;
+using SparkAge.Core.Cities;
+using SparkAge.Core.Hex;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;

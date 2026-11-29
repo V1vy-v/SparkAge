@@ -1,4 +1,4 @@
-using SparkAge.Model.Units;
+﻿using SparkAge.Core.Units;
 using UnityEngine;
 
 namespace SparkAge.Config

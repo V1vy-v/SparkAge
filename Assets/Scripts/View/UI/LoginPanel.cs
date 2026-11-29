@@ -19,5 +19,12 @@ namespace SparkAge.View.UI
                 HideMe();
             });
         }
+
+        public override void ShowMe()
+        {
+            base.ShowMe();
+            inputName.text = "";
+            inputName.ActivateInputField();
+        }
     }
 }

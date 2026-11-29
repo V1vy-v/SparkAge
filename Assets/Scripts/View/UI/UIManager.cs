@@ -61,6 +61,7 @@ namespace SparkAge.View.UI
                 panel = obj.GetComponent<T>();
                 if (panel == null)
                     panel = obj.AddComponent<T>();
+                panel.HideMe();
                 panelDic[panelName] = panel;
             }
             return panel as T;

@@ -1,12 +1,10 @@
-using Mirror;
 using SparkAge.Config;
 using SparkAge.Controller.Network;
-using System;
+using SparkAge.Protocol;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static UnityEditor.Progress;
 
 namespace SparkAge.View.UI
 {

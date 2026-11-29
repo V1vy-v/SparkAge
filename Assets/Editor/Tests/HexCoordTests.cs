@@ -1,6 +1,6 @@
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using SparkAge.Framework.Hex;
-using SparkAge.Model.Hex;
+using SparkAge.Core.Hex;
 
 public class HexCoordTests
 {

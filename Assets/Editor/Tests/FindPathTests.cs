@@ -1,4 +1,4 @@
-using SparkAge.Model.Hex;
+﻿using SparkAge.Core.Hex;
 using System.Collections.Generic;
 
 public class FindPathTests

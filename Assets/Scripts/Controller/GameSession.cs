@@ -1,5 +1,6 @@
 using SparkAge.Config;
 using SparkAge.Controller.Network;
+using SparkAge.Protocol;
 using System.Collections.Generic;
 
 namespace SparkAge.Controller

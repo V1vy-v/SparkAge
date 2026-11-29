@@ -1,8 +1,8 @@
-using SparkAge.Controller.Network;
+﻿using SparkAge.Controller.Network;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
-using SparkAge.Model.Hex;
-using SparkAge.Model.Units;
+using SparkAge.Core.Hex;
+using SparkAge.Core.Units;
 using System.Collections;
 using UnityEngine;
 using static SparkAge.Framework.EventCenter.EventDefine;

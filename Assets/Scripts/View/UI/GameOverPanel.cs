@@ -43,7 +43,7 @@ namespace SparkAge.View.UI
             }
 
             UIManager.Instance.CloseAllPanel();
-
+            AudioMgr.Instance.SetBGM(Resources.Load<AudioClip>("Audio/BeginSceneMusic"));
             SceneManager.LoadSceneAsync("BeginScene");
         }
 

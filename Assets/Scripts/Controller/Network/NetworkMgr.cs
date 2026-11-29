@@ -1,10 +1,10 @@
 using Mirror;
 using SparkAge.Config;
-using SparkAge.Model.Orders;
+using SparkAge.Core.Orders;
+using SparkAge.Protocol;
 using SparkAge.View.UI;
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 using UnityEngine.SceneManagement;
 using static SparkAge.Controller.GameController;
 

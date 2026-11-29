@@ -1,9 +1,9 @@
-using NUnit.Framework;
-using SparkAge.Model;
-using SparkAge.Model.Hex;
-using SparkAge.Model.Map;
-using SparkAge.Model.StaticInfos;
-using SparkAge.Model.Units;
+﻿using NUnit.Framework;
+using SparkAge.Core;
+using SparkAge.Core.Hex;
+using SparkAge.Core.Map;
+using SparkAge.Core.StaticInfos;
+using SparkAge.Core.Units;
 
 public class GameStateTests
 {

@@ -7,12 +7,10 @@ public class Main : MonoBehaviour
 {
     void Start()
     {
-        LocalPlayerProfile.Load();
+        LocalPlayerProfile.Reset();
+        LocalPlayerProfile.DeleteLegacySave();
         GameSettings.Load();
 
-        UIManager.Instance.ShowPanel<BeginPanel>();
-
-        if (LocalPlayerProfile.IsFirst)
-            UIManager.Instance.ShowPanel<LoginPanel>();
+        UIManager.Instance.ShowPanel<LoginPanel>();
     }
 }

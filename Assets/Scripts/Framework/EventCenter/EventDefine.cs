@@ -1,7 +1,7 @@
 using SparkAge.Controller;
-using SparkAge.Model.Cities;
-using SparkAge.Model.Hex;
-using SparkAge.Model.Units;
+using SparkAge.Core.Cities;
+using SparkAge.Core.Hex;
+using SparkAge.Core.Units;
 using System.Collections.Generic;
 
 namespace SparkAge.Framework.EventCenter
@@ -131,11 +131,13 @@ namespace SparkAge.Framework.EventCenter
             public Unit Attacker;
             public City City;
             public bool CityIsCapture;
-            public AttackCityCompletedEvent(Unit attacker, City city, bool cityIsCapture)
+            public List<Unit> DefeatedUnits; 
+            public AttackCityCompletedEvent(Unit attacker, City city, bool cityIsCapture, List<Unit> defeatedUnits)
             {
                 Attacker = attacker;
                 City = city;
                 CityIsCapture = cityIsCapture;
+                DefeatedUnits = defeatedUnits;
             }
         }
 

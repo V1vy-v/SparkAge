@@ -1,13 +1,11 @@
 using SparkAge.Framework.EventCenter;
-using SparkAge.Model;
-using SparkAge.Model.Cities;
+using SparkAge.Core;
+using SparkAge.Core.Cities;
 using SparkAge.View;
-using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using UnityEngine;
 using static SparkAge.Framework.EventCenter.EventDefine;
-using Unit = SparkAge.Model.Units.Unit;
+using Unit = SparkAge.Core.Units.Unit;
 
 public class HealthBarMgr : MonoBehaviour
 {
@@ -45,6 +43,7 @@ public class HealthBarMgr : MonoBehaviour
     }
     private void OnDestroy()
     {
+        RemoveAllHealthBar();
         EventCenter.Instance.RemoveListener<InitialSettlers>(OnInitialSettlers);
         EventCenter.Instance.RemoveListener<BuildUnitEvent>(OnBuildUnit);
         EventCenter.Instance.RemoveListener<RemoveUnitEvent>(OnRemoveUnit);
@@ -86,8 +85,13 @@ public class HealthBarMgr : MonoBehaviour
         RefreshUnitHealth(e.Attacker.ID);
         if (e.Attacker.IsDead)
             RemoveUnitHealthBar(e.Attacker.ID);
-
         RefreshCityHealthBar(e.City.ID);
+        if (e.CityIsCapture)
+        {
+            foreach(var defeatedUnit in e.DefeatedUnits)
+                RemoveUnitHealthBar(defeatedUnit.ID);
+        }
+
     }
 
     private void UpdateUnitBars()
@@ -215,5 +219,15 @@ public class HealthBarMgr : MonoBehaviour
 
         cityBars.Remove(cityId);
         GameObject.Destroy(bar.gameObject);
+    }
+
+    public void RemoveAllHealthBar()
+    {
+        foreach (var bar in unitBars)
+            Destroy(bar.Value);
+        foreach (var bar in cityBars)
+            Destroy(bar.Value);
+        unitBars.Clear();
+        cityBars.Clear();
     }
 }

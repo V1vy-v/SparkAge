@@ -4,20 +4,22 @@ namespace SparkAge.Controller.Network
 {
     public static class LocalPlayerProfile
     {
-        private const string NickNameKey = "SparkAge.NickName";
+        private const string LegacyNickNameKey = "SparkAge.NickName";
 
         public static string NickName { get; private set; } = "";
 
-        public static bool IsFirst => string.IsNullOrEmpty(NickName);
-
-        static LocalPlayerProfile()
+        public static void Reset()
         {
-            Load();
+            NickName = "";
         }
 
-        public static void Load()
+        public static void DeleteLegacySave()
         {
-            NickName = PlayerPrefs.GetString(NickNameKey, "");
+            if (!PlayerPrefs.HasKey(LegacyNickNameKey))
+                return;
+
+            PlayerPrefs.DeleteKey(LegacyNickNameKey);
+            PlayerPrefs.Save();
         }
 
         public static void Save(string name)
@@ -30,8 +32,6 @@ namespace SparkAge.Controller.Network
             }
 
             NickName = finalName;
-            PlayerPrefs.SetString(NickNameKey, NickName);
-            PlayerPrefs.Save();
         }
     }
 }

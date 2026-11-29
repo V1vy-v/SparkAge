@@ -1,10 +1,10 @@
-using SparkAge.Config;
+﻿using SparkAge.Config;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
-using SparkAge.Model;
-using SparkAge.Model.Cities;
-using SparkAge.Model.Hex;
-using SparkAge.Model.Units;
+using SparkAge.Core;
+using SparkAge.Core.Cities;
+using SparkAge.Core.Hex;
+using SparkAge.Core.Units;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -213,7 +213,7 @@ namespace SparkAge.View
                     RemoveUnit(unit);
             }
 
-            EventCenter.Instance.EventTrigger<AttackCityCompletedEvent>(new AttackCityCompletedEvent(attacker, city, cityIsCaptured));
+            EventCenter.Instance.EventTrigger<AttackCityCompletedEvent>(new AttackCityCompletedEvent(attacker, city, cityIsCaptured, defeatedUnits));
         }
 
 

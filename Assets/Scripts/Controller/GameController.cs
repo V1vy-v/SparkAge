@@ -2,15 +2,16 @@ using Mirror;
 using SparkAge.Config;
 using SparkAge.Controller.Ai;
 using SparkAge.Controller.Network;
+using SparkAge.Protocol;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
-using SparkAge.Model;
-using SparkAge.Model.Ai;
-using SparkAge.Model.Cities;
-using SparkAge.Model.Hex;
-using SparkAge.Model.Orders;
-using SparkAge.Model.Players;
-using SparkAge.Model.Units;
+using SparkAge.Core;
+using SparkAge.Core.Ai;
+using SparkAge.Core.Cities;
+using SparkAge.Core.Hex;
+using SparkAge.Core.Orders;
+using SparkAge.Core.Players;
+using SparkAge.Core.Units;
 using SparkAge.View;
 using SparkAge.View.UI;
 using System.Collections;
@@ -18,8 +19,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using static SparkAge.Controller.GameController;
 using static SparkAge.Framework.EventCenter.EventDefine;
-using static SparkAge.Model.GameState;
-using static UnityEngine.Rendering.DebugUI;
+using static SparkAge.Core.GameState;
 
 namespace SparkAge.Controller
 {
@@ -148,7 +148,7 @@ namespace SparkAge.Controller
         private void BuildModelAndView()
         {
             state = new GameState(gameInfo, ConfigMgr.Instance.StaticInfo);
-            state.Init();
+            state.Init(NetworkMgr.Instance.MapSeed);
 
             session = new GameSession();
             session.Init(NetworkMgr.Instance.Slots);
@@ -183,6 +183,9 @@ namespace SparkAge.Controller
             //显示HUD
             var panel = UIManager.Instance.ShowPanel<HUD>();
             panel.InitMyInfo(gameInfo.GetPlayerInfo(MyPlayerId));
+
+            //初始化城市UI
+            UIManager.Instance.GetPanel<SelCityPanel>().InitBtnItems(ConfigMgr.Instance.unitCfgs);
 
             //初始化摄像机脚本
             (HexCoord, HexCoord, HexCoord) keyPos = state.GetMapKeyPos();
@@ -512,7 +515,7 @@ namespace SparkAge.Controller
         private void ApplyGameStateDelta(GameStateDeltaMsg msg)
         {
             //更新GameState
-            state.ApplyGameDelta(msg);
+            WorldSync.Apply(state, msg);
         }
         private void ApplyHint(HintMsg msg)
         {

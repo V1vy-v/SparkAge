@@ -1,8 +1,8 @@
 using SparkAge.Config;
 using SparkAge.Controller.Network;
 using SparkAge.Framework.Hex;
-using SparkAge.Model;
-using SparkAge.Model.Hex;
+using SparkAge.Core;
+using SparkAge.Core.Hex;
 using System.Collections.Generic;
 using UnityEngine;
 

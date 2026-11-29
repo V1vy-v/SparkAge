@@ -1,10 +1,10 @@
-using SparkAge.Controller.Network;
+﻿using SparkAge.Controller.Network;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
-using SparkAge.Model;
-using SparkAge.Model.Cities;
-using SparkAge.Model.Hex;
-using SparkAge.Model.Units;
+using SparkAge.Core;
+using SparkAge.Core.Cities;
+using SparkAge.Core.Hex;
+using SparkAge.Core.Units;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -115,7 +115,7 @@ namespace SparkAge.View
             GameObject obj;
             //移动范围对象
             rangeBlue = Resources.Load<GameObject>("Prefabs/Selection/HexRangeBlue");
-            for (int i = 0; i < 64; i++)
+            for (int i = 0; i < 128; i++)
             {
                 obj = Instantiate(rangeBlue, highlightRoot);
                 obj.SetActive(false);

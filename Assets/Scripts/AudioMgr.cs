@@ -33,5 +33,7 @@ public class AudioMgr : MonoBehaviour
     public void SetBGM(AudioClip bgm)
     {
         bgmSource.clip = bgm;
+        bgmSource.loop = true;
+        bgmSource.Play();
     }
 }

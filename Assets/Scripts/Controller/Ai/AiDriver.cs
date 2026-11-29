@@ -1,8 +1,8 @@
 using Mirror;
 using SparkAge.Controller.Network;
-using SparkAge.Model;
-using SparkAge.Model.Ai;
-using SparkAge.Model.Orders;
+using SparkAge.Core;
+using SparkAge.Core.Ai;
+using SparkAge.Core.Orders;
 using System.Collections;
 using UnityEngine;
 

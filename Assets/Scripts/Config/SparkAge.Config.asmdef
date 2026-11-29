@@ -1,0 +1,16 @@
+{
+    "name": "SparkAge.Config",
+    "rootNamespace": "SparkAge.Config",
+    "references": [
+        "SparkAge.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
