@@ -1,75 +1,85 @@
-﻿using SparkAge.Controller;
+using SparkAge.Controller;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace SparkAge.View.UI
 {
+    /// <summary>
+    /// 面板管理器：负责创建、显示、隐藏面板。
+    /// 实例由 <see cref="Main"/> 创建，并显式注入给需要它的对象；这里不再提供全局单例。
+    /// </summary>
     public class UIManager
     {
-        private static UIManager instance = new UIManager();
-        public static UIManager Instance => instance;
+        readonly Transform canvas;
+        readonly Dictionary<string, BasePanel> panelDic = new();
 
-        private Transform canvas;
         public Transform CanvasRect => canvas;
-        //面板字典
-        Dictionary<string, BasePanel> panelDic = new();
 
         public IUIInput UIInput { get; private set; }
         public void SetUIInput(IUIInput uiInput) => UIInput = uiInput;
-        public bool IsBlockingUI => panelDic.TryGetValue("SelCityPanel", out BasePanel panel) && (panel as SelCityPanel).gameObject.activeSelf;
-        public bool IsPointerOverUI => EventSystem.current.IsPointerOverGameObject();
 
-        private UIManager()
+        public bool IsPointerOverUI =>
+            EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+
+        public UIManager()
         {
-            GameObject canvasObj = GameObject.Instantiate(Resources.Load<GameObject>("Prefabs/UI/Canvas"));
+            GameObject canvasObj = Object.Instantiate(Resources.Load<GameObject>("Prefabs/UI/Canvas"));
             canvas = canvasObj.transform;
-            GameObject.DontDestroyOnLoad(canvasObj);
+            Object.DontDestroyOnLoad(canvasObj);
         }
+
+        /// <summary>取面板并显示（不存在则创建）</summary>
         public T ShowPanel<T>() where T : BasePanel
         {
-            string panelName = typeof(T).Name;
-            if (!panelDic.TryGetValue(panelName, out BasePanel panel))
-            {
-                GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Prefabs/UI/" + panelName));
-                obj.transform.SetParent(canvas, false);
-                panel = obj.GetComponent<T>();
-                if (panel == null)
-                    panel = obj.AddComponent<T>();
-                panelDic[panelName] = panel;
-            }
+            T panel = GetOrCreate<T>(out _);
             panel.ShowMe();
-            return panel as T;
+            return panel;
+        }
+
+        /// <summary>取面板但不改变显示状态（不存在则创建并隐藏）</summary>
+        public T GetPanel<T>() where T : BasePanel
+        {
+            T panel = GetOrCreate<T>(out bool created);
+            if (created)
+                panel.HideMe();
+            return panel;
         }
 
         public void HidePanel<T>() where T : BasePanel
         {
-            string panelName = typeof(T).Name;
-            if (panelDic.TryGetValue(panelName, out BasePanel panel))
-            {
+            if (panelDic.TryGetValue(typeof(T).Name, out BasePanel panel))
                 panel.HideMe();
-            }
         }
 
-        public T GetPanel<T>() where T : BasePanel
-        {
-            string panelName = typeof(T).Name;
-            if (!panelDic.TryGetValue(panelName, out BasePanel panel))
-            {
-                GameObject obj = GameObject.Instantiate(Resources.Load<GameObject>("Prefabs/UI/" + panelName));
-                obj.transform.SetParent(canvas, false);
-                panel = obj.GetComponent<T>();
-                if (panel == null)
-                    panel = obj.AddComponent<T>();
-                panel.HideMe();
-                panelDic[panelName] = panel;
-            }
-            return panel as T;
-        }
         public void CloseAllPanel()
         {
             foreach (var panel in panelDic.Values)
                 panel.HideMe();
+        }
+
+        T GetOrCreate<T>(out bool created) where T : BasePanel
+        {
+            string panelName = typeof(T).Name;
+
+            if (panelDic.TryGetValue(panelName, out BasePanel cached))
+            {
+                created = false;
+                return (T)cached;
+            }
+
+            GameObject obj = Object.Instantiate(Resources.Load<GameObject>("Prefabs/UI/" + panelName));
+            obj.transform.SetParent(canvas, false);
+
+            T panel = obj.GetComponent<T>();
+            if (panel == null)
+                panel = obj.AddComponent<T>();
+
+            panel.Bind(this);
+            panelDic[panelName] = panel;
+
+            created = true;
+            return panel;
         }
     }
 }

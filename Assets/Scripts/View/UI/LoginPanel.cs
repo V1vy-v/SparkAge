@@ -1,4 +1,4 @@
-using SparkAge.Controller.Network;
+﻿using SparkAge.Controller.Network;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,7 +15,7 @@ namespace SparkAge.View.UI
             {
                 //保存客户端信息
                 LocalPlayerProfile.Save(inputName.text);
-                UIManager.Instance.GetPanel<BeginPanel>().ShowMe();
+                UI.GetPanel<BeginPanel>().ShowMe();
                 HideMe();
             });
         }

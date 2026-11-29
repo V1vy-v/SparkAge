@@ -34,7 +34,7 @@ namespace SparkAge.Controller
         /// <param name="msg"></param>
         public void ApplyTip(TipMsg msg)
         {
-            UIManager.Instance.GetPanel<HUD>().UpdateTips(msg.Tip);
+            UI.GetPanel<HUD>().UpdateTips(msg.Tip);
 
             RecoverPhase();
         }
@@ -49,6 +49,14 @@ namespace SparkAge.Controller
             ApplyHint(msg.Hint);
 
             SetPendingEndState(msg);
+        }
+        /// <summary>
+        /// 本机表现：主机自己执行的指令不会走网络回环，直接在这里播给本地客户端。
+        /// 远端客户端走 OnGameUpdateMsg → ApplyGameUpdate，最终同一套 ApplyHint。
+        /// </summary>
+        public void PresentLocal(GameUpdateMsg msg)
+        {
+            ApplyHint(msg.Hint);
         }
         private void ApplyGameStateDelta(GameStateDeltaMsg msg)
         {
@@ -125,7 +133,7 @@ namespace SparkAge.Controller
                     break;
                 case HintType.EndPhase:
                     EventCenter.Instance.EventTrigger<SelectionClearEvent>(new());
-                    UIManager.Instance.ShowPanel<HUD>().UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
+                    UI.ShowPanel<HUD>().UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
                     break;
             }
         }

@@ -28,7 +28,7 @@ public class SelCityPanel : BasePanel
         {
             BtnItem btnItem = Instantiate(itemObj, Content).GetComponent<BtnItem>();
             items.Add(btnItem);
-            btnItem.InitInfo(cfg);
+            btnItem.InitInfo(cfg, UI);
         }
     }
     public void UpdatePanel(City city)

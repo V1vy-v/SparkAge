@@ -17,7 +17,10 @@ MonoBehaviour:
   Description: 000
   CityNames:
   - "\u968F\u673A1"
-  - "\u968F\u673A1"
-  - "\u968F\u673A1"
-  - "\u968F\u673A1"
+  WarriorAtkBonus: 0
+  WarriorDefBonus: 0
+  WarriorHpBonus: 0
+  CityHpBonus: 0
+  CityDefBonus: 0
+  CityProductionBonus: 0
   Prefab: {fileID: 0}

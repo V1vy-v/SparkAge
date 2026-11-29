@@ -18,7 +18,7 @@ namespace SparkAge.View.UI
 
             btnEndTurn.onClick.AddListener(() =>
             {
-                UIManager.Instance.UIInput?.RequestEndPhase();
+                UI.UIInput?.RequestEndPhase();
             });
         }
 

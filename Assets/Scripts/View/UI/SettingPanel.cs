@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 namespace SparkAge.View.UI
@@ -14,7 +14,7 @@ namespace SparkAge.View.UI
             //关闭面板
             btnClose.onClick.AddListener(() =>
             {
-                UIManager.Instance.HidePanel<SettingPanel>();
+                UI.HidePanel<SettingPanel>();
             });
 
             //开关音乐

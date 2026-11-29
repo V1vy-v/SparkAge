@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Config;
 using SparkAge.Controller.Ai;
 using SparkAge.Controller.Network;
@@ -41,6 +41,8 @@ namespace SparkAge.Controller
         public void ApplyTip(TipMsg msg);
         public void ApplyGameUpdate(GameUpdateMsg msg);
         public void InitClientWorldState(GameUpdateMsg msg);
+        /// <summary>主机本地表现：自己执行的指令不会走网络回环</summary>
+        public void PresentLocal(GameUpdateMsg msg);
     }
     public enum GamePhase
     {
@@ -65,6 +67,8 @@ namespace SparkAge.Controller
         //数据层引用
         GameState state;
         GameInfo gameInfo;
+        //UI 管理器由 Main 创建后经 NetworkMgr 注入，不再是全局单例
+        UIManager UI => NetworkMgr.Instance != null ? NetworkMgr.Instance.UI : null;
         //视图层引用
         MapView mapView;
         UnitView unitView;
@@ -90,6 +94,9 @@ namespace SparkAge.Controller
 
         private void Awake()
         {
+            if (UI == null)
+                Debug.LogError("GameController: UIManager 未注入。请从 BeginScene 启动，或检查 Main 是否执行。");
+
             //配置装配
             BuildGameInfo();
             //构建项目结构
@@ -150,6 +157,8 @@ namespace SparkAge.Controller
             state = new GameState(gameInfo, ConfigMgr.Instance.StaticInfo);
             state.Init(NetworkMgr.Instance.MapSeed);
 
+            executor = new CommandExecutor(state);
+
             session = new GameSession();
             session.Init(NetworkMgr.Instance.Slots);
 
@@ -167,12 +176,12 @@ namespace SparkAge.Controller
             cityView = gameObject.AddComponent<CityView>();
             cityView.Init(state, hexSize);
 
-            gameObject.GetComponent<HealthBarMgr>().Init(state, unitView, cityView, Camera.main, UIManager.Instance.CanvasRect);
+            gameObject.GetComponent<HealthBarMgr>().Init(state, unitView, cityView, Camera.main, UI.CanvasRect);
         }
         private void RegisterRuntimeEndpoints()
         {
             NetworkMgr.Instance.SetNetworkInput(this);
-            UIManager.Instance.SetUIInput(this);
+            UI?.SetUIInput(this);
         }
 
         private void InitView()
@@ -181,11 +190,11 @@ namespace SparkAge.Controller
             mapView.BuildTiles();
 
             //显示HUD
-            var panel = UIManager.Instance.ShowPanel<HUD>();
+            var panel = UI.ShowPanel<HUD>();
             panel.InitMyInfo(gameInfo.GetPlayerInfo(MyPlayerId));
 
             //初始化城市UI
-            UIManager.Instance.GetPanel<SelCityPanel>().InitBtnItems(ConfigMgr.Instance.unitCfgs);
+            UI.GetPanel<SelCityPanel>().InitBtnItems(ConfigMgr.Instance.unitCfgs);
 
             //初始化摄像机脚本
             (HexCoord, HexCoord, HexCoord) keyPos = state.GetMapKeyPos();
@@ -196,7 +205,7 @@ namespace SparkAge.Controller
             state.CreateInitialUnits();
 
             phase = GamePhase.PlayerTurn;
-            UIManager.Instance.ShowPanel<HUD>().UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
+            UI.ShowPanel<HUD>().UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
 
             List<Unit> initUnits = new();
             List<UnitData> initDeltaUnits = new List<UnitData>();
@@ -249,14 +258,14 @@ namespace SparkAge.Controller
             {
                 if (!IsMyTurn) return;
                 RecoverPhase();
-                UIManager.Instance.GetPanel<SelCityPanel>().HideMe();
+                UI.GetPanel<SelCityPanel>().HideMe();
                 if (e.Attacker.IsDead)
                 {
-                    UIManager.Instance.GetPanel<SelUnitPanel>().HideMe();
+                    UI.GetPanel<SelUnitPanel>().HideMe();
                 }
                 else
                 {
-                    UIManager.Instance.ShowPanel<SelUnitPanel>().UpdatePanel(e.Attacker, gameInfo.GetPlayerCharacterName(e.Attacker.Owner));
+                    UI.ShowPanel<SelUnitPanel>().UpdatePanel(e.Attacker, gameInfo.GetPlayerCharacterName(e.Attacker.Owner));
                 }
             });
             EventCenter.Instance.AddListener<AttackCityCompletedEvent>(e =>
@@ -268,10 +277,10 @@ namespace SparkAge.Controller
 
                     phase = GamePhase.GameOver;
 
-                    UIManager.Instance.GetPanel<SelCityPanel>().HideMe();
-                    UIManager.Instance.GetPanel<SelUnitPanel>().HideMe();
+                    UI.GetPanel<SelCityPanel>().HideMe();
+                    UI.GetPanel<SelUnitPanel>().HideMe();
 
-                    UIManager.Instance.ShowPanel<GameOverPanel>().SetGameRes(pendingWinnerId == MyPlayerId);
+                    UI.ShowPanel<GameOverPanel>().SetGameRes(pendingWinnerId == MyPlayerId);
 
                     return;
                 }
@@ -282,9 +291,9 @@ namespace SparkAge.Controller
 
                     phase = GamePhase.Spectator;
 
-                    UIManager.Instance.GetPanel<SelCityPanel>().HideMe();
-                    UIManager.Instance.GetPanel<SelUnitPanel>().HideMe();
-                    UIManager.Instance.ShowPanel<SpectatorPanel>();
+                    UI.GetPanel<SelCityPanel>().HideMe();
+                    UI.GetPanel<SelUnitPanel>().HideMe();
+                    UI.ShowPanel<SpectatorPanel>();
 
                     return;
                 }
@@ -294,19 +303,19 @@ namespace SparkAge.Controller
 
                 RecoverPhase();
 
-                UIManager.Instance.GetPanel<SelCityPanel>().HideMe();
+                UI.GetPanel<SelCityPanel>().HideMe();
 
                 if (e.Attacker.IsDead)
-                    UIManager.Instance.GetPanel<SelUnitPanel>().HideMe();
+                    UI.GetPanel<SelUnitPanel>().HideMe();
                 else
-                    UIManager.Instance.ShowPanel<SelUnitPanel>().UpdatePanel(e.Attacker, gameInfo.GetPlayerCharacterName(e.Attacker.Owner));
+                    UI.ShowPanel<SelUnitPanel>().UpdatePanel(e.Attacker, gameInfo.GetPlayerCharacterName(e.Attacker.Owner));
             });
         }
         public void InitClientWorldState(GameUpdateMsg msg)
         {
             ApplyGameUpdate(msg);
 
-            UIManager.Instance.ShowPanel<HUD>().UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
+            UI.ShowPanel<HUD>().UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
         }
 
         private void UnregisterRuntimeEndpoints()
@@ -314,8 +323,8 @@ namespace SparkAge.Controller
             if (NetworkMgr.Instance != null)
                 NetworkMgr.Instance.SetNetworkInput(null);
 
-            if (UIManager.Instance != null)
-                UIManager.Instance.SetUIInput(null);
+            if (UI != null)
+                UI.SetUIInput(null);
         }
 
         //================= 交互相关 ===================
@@ -345,7 +354,7 @@ namespace SparkAge.Controller
         private void HandlePlayerInput()
         {
             //输入锁定：动画锁定+UI锁定
-            if (phase == GamePhase.Animating || UIManager.Instance.IsPointerOverUI)
+            if (phase == GamePhase.Animating || UI.IsPointerOverUI)
                 return;
 
             //============= 键盘输入 ==============
@@ -381,19 +390,19 @@ namespace SparkAge.Controller
                 //UI显示
                 if(selectedUnit != null)
                 {
-                    var panel = UIManager.Instance.ShowPanel<SelUnitPanel>();
+                    var panel = UI.ShowPanel<SelUnitPanel>();
                     panel.UpdatePanel(selectedUnit, gameInfo.GetPlayerCharacterName(selectedUnit.Owner));
                 }
                 else
-                    UIManager.Instance.HidePanel<SelUnitPanel>();
+                    UI.HidePanel<SelUnitPanel>();
 
                 if (selectedCity != null && IsMine(selectedCity.Owner))
                 {
-                    var panel = UIManager.Instance.ShowPanel<SelCityPanel>();
+                    var panel = UI.ShowPanel<SelCityPanel>();
                     panel.UpdatePanel(selectedCity);
                 }
                 else
-                    UIManager.Instance.HidePanel<SelCityPanel>();
+                    UI.HidePanel<SelCityPanel>();
             }
             //鼠标右键点击
             if (Input.GetMouseButtonDown(1) && selectedUnit != null)

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Unit_Settler
   m_EditorClassIdentifier: 
   Type: 1001
-  Name: Settler
+  Name: "\u79FB\u6C11"
   Atk: 0
   Def: 0
   Hp: 1

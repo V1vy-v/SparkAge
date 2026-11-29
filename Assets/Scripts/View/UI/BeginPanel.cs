@@ -1,4 +1,4 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Controller.Network;
 using TMPro;
 using UnityEngine;
@@ -21,11 +21,11 @@ namespace SparkAge.View.UI
             btnJoin.onClick.AddListener(() =>
             {
                 //加入房间->输入服务器地址（连接界面）
-                UIManager.Instance.ShowPanel<ConnectPanel>();
+                UI.ShowPanel<ConnectPanel>();
             });
             btnSetting.onClick.AddListener(() =>
             {
-                UIManager.Instance.ShowPanel<SettingPanel>();
+                UI.ShowPanel<SettingPanel>();
             });
             btnQuit.onClick.AddListener(() =>
             {

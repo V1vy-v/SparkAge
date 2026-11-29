@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Unit_Warrior
   m_EditorClassIdentifier: 
   Type: 1002
-  Name: Warrior
+  Name: "\u52C7\u58EB"
   Atk: 5
   Def: 1
   Hp: 10

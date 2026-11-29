@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Config;
 using SparkAge.Core.Commands;
 using SparkAge.Protocol;
@@ -29,6 +29,10 @@ namespace SparkAge.Controller.Network
         public int MapSeed => mapSeed;
         int myPlayerId;
         public int MyPlayerId => myPlayerId;
+
+        //UI 管理器：由 Main 在启动时注入，不再使用全局单例
+        public UIManager UI { get; private set; }
+        public void SetUI(UIManager ui) => UI = ui;
 
         //指令序号：本地自增用于去重，服务端记录每个玩家最后接受的序号
         int localSeq;
@@ -211,6 +215,10 @@ namespace SparkAge.Controller.Network
             }
 
             NetworkServer.SendToAll(result.GameUpdateMsg);
+
+            // 主机自己不会处理自己的广播（OnGameUpdateMsg 里已 return），
+            // 所以本地表现要在广播之后单独补一次。
+            networkInput?.PresentLocal(result.GameUpdateMsg);
         }
         private void ResolveRandomCharacters()
         {
@@ -261,7 +269,7 @@ namespace SparkAge.Controller.Network
         {
             //本地记录玩家Id
             myPlayerId = msg.PlayerId;
-            UIManager.Instance.ShowPanel<RoomPanel>();
+            UI.ShowPanel<RoomPanel>();
         }
         void OnRoomStateMsg(RoomStateMsg msg)
         {
@@ -283,8 +291,8 @@ namespace SparkAge.Controller.Network
             mapId = msg.MapId;
             mapSeed = msg.MapSeed;
             //隐藏UI
-            UIManager.Instance.HidePanel<RoomPanel>();
-            UIManager.Instance.HidePanel<BeginPanel>();
+            UI.HidePanel<RoomPanel>();
+            UI.HidePanel<BeginPanel>();
             //切换场景
             SceneManager.LoadSceneAsync("GameScene");
         }
