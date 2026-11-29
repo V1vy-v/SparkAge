@@ -47,6 +47,18 @@ namespace SparkAge.Core
             this.gameInfo = gameInfo;
         }
 
+        /// <summary>
+        /// 载入一张已有地图（读档、测试用）。
+        /// 只负责设置地图并初始化实体表，不生成地形。
+        /// </summary>
+        public void LoadMap(MapData map)
+        {
+            this.map = map;
+            Players ??= new List<PlayerState>();
+            units ??= new List<Unit>(200);
+            cities ??= new List<City>(100);
+        }
+
         public void Init(int seed)
         {
             //地图、玩家数据、单位数据、城市数据
@@ -146,7 +158,7 @@ namespace SparkAge.Core
         /// <param name="owner"></param>
         /// <returns></returns>
         public bool OtherPlayerAlive(int PlayerId)
-            => Players.Count(p => p.IsAlive) > 0;
+            => Players.Any(p => p.IsAlive && p.ID != PlayerId);
 
         /// <summary>
         /// 查询某个格子有没有单位
@@ -277,12 +289,16 @@ namespace SparkAge.Core
         /// <returns></returns>
         public HexCoord? FindunitspawnNear(HexCoord center)
         {
-            if (Map.Tiles[center].Walkable && GetUnitAt(center) == null)
+            if (Map.IsInMap(center) && Map.Tiles[center].Walkable && GetUnitAt(center) == null)
                 return center;
 
             for (int i = 0; i < 6; i++)
             {
                 HexCoord point = center.Neighbor(i);
+                // 地图边缘时邻居会越界，先判断是否在地图内
+                if (!Map.IsInMap(point))
+                    continue;
+
                 if (Map.Tiles[point].Walkable && GetUnitAt(point) == null)
                     return point;
             }

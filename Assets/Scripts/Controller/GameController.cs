@@ -9,7 +9,7 @@ using SparkAge.Core;
 using SparkAge.Core.Ai;
 using SparkAge.Core.Cities;
 using SparkAge.Core.Hex;
-using SparkAge.Core.Orders;
+using SparkAge.Core.Commands;
 using SparkAge.Core.Players;
 using SparkAge.Core.Units;
 using SparkAge.View;
@@ -37,7 +37,7 @@ namespace SparkAge.Controller
     /// </summary>
     public interface INetworkInput
     {
-        public ExecuteResult ExecuteOrder(BaseOrder order);
+        public ExecuteResult ExecuteOrder(Command order);
         public void ApplyTip(TipMsg msg);
         public void ApplyGameUpdate(GameUpdateMsg msg);
         public void InitClientWorldState(GameUpdateMsg msg);
@@ -352,23 +352,23 @@ namespace SparkAge.Controller
             //回合结束
             if (Input.GetKeyDown(KeyCode.Space))
             {
-                SubmitOrder(new EndPhaseOrder(MyPlayerId));
+                SubmitOrder(new EndPhaseCommand(MyPlayerId));
             }
             //F键建城
             if (Input.GetKeyDown(KeyCode.F) && selectedUnit != null && selectedUnit.Type == UnitType.Settler)
             {
-                SubmitOrder(new FoundCityOrder(MyPlayerId, selectedUnit.ID));
+                SubmitOrder(new FoundCityCommand(MyPlayerId, selectedUnit.ID));
             }
             //1 2键造兵
             if (selectedCity != null)
             {
                 if (Input.GetKeyDown(KeyCode.Alpha1))
                 {
-                    SubmitOrder(new BuildUnitOrder(MyPlayerId, selectedCity.ID, UnitType.Settler));
+                    SubmitOrder(new BuildUnitCommand(MyPlayerId, selectedCity.ID, UnitType.Settler));
                 }
                 else if (Input.GetKeyDown(KeyCode.Alpha2))
                 {
-                    SubmitOrder(new BuildUnitOrder(MyPlayerId, selectedCity.ID, UnitType.Warrior));
+                    SubmitOrder(new BuildUnitCommand(MyPlayerId, selectedCity.ID, UnitType.Warrior));
                 }
             }
 
@@ -404,11 +404,11 @@ namespace SparkAge.Controller
                     Unit tarUnit = state.GetUnitAt((HexCoord)hex);
                     City tarCity = state.GetCityAt((HexCoord)hex);
                     if (tarUnit == null && (tarCity == null || IsMine(tarCity.Owner)))
-                        SubmitOrder(new MoveUnitOrder(MyPlayerId, selectedUnit.ID, (HexCoord)hex));
+                        SubmitOrder(new MoveUnitCommand(MyPlayerId, selectedUnit.ID, (HexCoord)hex));
                     else if (tarUnit != null)
-                        SubmitOrder(new AttackUnitOrder(MyPlayerId, selectedUnit.ID, tarUnit.ID));
+                        SubmitOrder(new AttackUnitCommand(MyPlayerId, selectedUnit.ID, tarUnit.ID));
                     else if (tarCity != null)
-                        SubmitOrder(new AttackCityOrder(MyPlayerId, selectedUnit.ID, tarCity.ID));
+                        SubmitOrder(new AttackCityCommand(MyPlayerId, selectedUnit.ID, tarCity.ID));
                 }
             }
         }
@@ -479,7 +479,7 @@ namespace SparkAge.Controller
         /// 提交Order：主机直接本地执行；非主机将order翻译成msg发送给服务端
         /// </summary>
         /// <param name="order"></param>
-        private void SubmitOrder(BaseOrder order)
+        private void SubmitOrder(Command order)
         {
             if (state.IsGameOver || !state.IsPlayerAlive(MyPlayerId) ||  phase == GamePhase.Spectator || phase == GamePhase.GameOver)
             {
@@ -488,7 +488,11 @@ namespace SparkAge.Controller
 
             if (!NetworkServer.active)
                 phase = GamePhase.WaitingServer;
-            NetworkMgr.Instance.SendOrder(order);
+
+            // 带上当前回合，服务端据此拒绝过期指令
+            order.Turn = state.TurnNumber;
+
+            NetworkMgr.Instance.SendCommand(order);
         }
         /// <summary>
         /// order操作被拒绝，返回Tips
@@ -606,10 +610,17 @@ namespace SparkAge.Controller
         /// </summary>
         /// <param name="order"></param>
         /// <returns></returns>
-        public ExecuteResult ExecuteOrder(BaseOrder order)
+        public ExecuteResult ExecuteOrder(Command order)
         {
+            if (order == null)
+                return Fail("指令无效");
+
             if (state.IsGameOver)
                 return Fail("游戏已结束");
+
+            // 过期指令：客户端仍停留在旧回合，拒绝后由客户端刷新重试
+            if (order.Turn != 0 && order.Turn != state.TurnNumber)
+                return Fail("回合已变化，请重试");
 
             if (!state.IsPlayerAlive(order.PlayerId) || order.PlayerId != state.CurrentPlayer)
             {
@@ -620,22 +631,22 @@ namespace SparkAge.Controller
 
             switch (order)
             {
-                case MoveUnitOrder o:
+                case MoveUnitCommand o:
                     result = TryMoveUnit(o.UnitID, o.Target);
                     break;
-                case AttackUnitOrder o:
+                case AttackUnitCommand o:
                     result = TryAttackUnit(o.AttackerID, o.DefenderID);
                     break;
-                case AttackCityOrder o:
+                case AttackCityCommand o:
                     result = TryAttackCity(o.AttackerID, o.CityID);
                     break;
-                case FoundCityOrder o:
+                case FoundCityCommand o:
                     result = TryFoundCity(o.UnitID);
                     break;
-                case BuildUnitOrder o:
+                case BuildUnitCommand o:
                     result = TryBuildUnit(o.CityID, o.Type);
                     break;
-                case EndPhaseOrder o:
+                case EndPhaseCommand o:
                     result = TryEndPhase();
                     break;
             }
@@ -1000,17 +1011,17 @@ namespace SparkAge.Controller
         //=============== UI层接口方法 ================
         public void RequestBuildUnit(int cityId, UnitType unitType)
         {
-            SubmitOrder(new BuildUnitOrder(MyPlayerId, cityId, unitType));
+            SubmitOrder(new BuildUnitCommand(MyPlayerId, cityId, unitType));
         }
 
         public void RequestFoundCity(int unitId)
         {
-            SubmitOrder(new FoundCityOrder(MyPlayerId, unitId));
+            SubmitOrder(new FoundCityCommand(MyPlayerId, unitId));
         }
 
         public void RequestEndPhase()
         {
-            SubmitOrder(new EndPhaseOrder(MyPlayerId));
+            SubmitOrder(new EndPhaseCommand(MyPlayerId));
         }
 
     }

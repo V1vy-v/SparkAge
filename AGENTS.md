@@ -69,8 +69,9 @@ Bootstrap  启动装配，按参数决定 Host/DS/Client        → 待建（M3�
 
 ### 迁移策略（藤蔓式，禁止推倒重写）
 
-- ✅ M1（2026-11-29 完成）：`Model/` → `Core/`、消息 → `Protocol/`、`Config` 独立程序集，`Core` 已与引擎/Mirror 隔离。
-- 下一步 M2/M3：把 `GameState` 里的规则抽成 `Rules/*`；把 `Core/Orders/*` 升级为带 `MatchId/Turn/Seq` 的 `Command`；把 `GameController` 拆为 `Session`（流程）+ `CommandRouter`（校验分发）+ `PresentationQueue`（演出排队），**一次只拆一块**。
+- ✅ M1（2026-11-29）：`Model/` → `Core/`、消息 → `Protocol/`、`Config` 独立程序集，`Core` 已与引擎/Mirror 隔离。
+- ✅ M2（2026-11-29）：`Orders` → `Core/Commands`（带 `MatchId/Turn/Seq`），`CommandMsg` 不携带 `PlayerId`，身份一律由服务端按连接反查；服务端做对局/回合/序号校验。
+- 下一步 M3：把 `GameState` 里的规则抽成 `Core/Rules/*`；把 `GameController` 拆为 `Session`（流程）+ `CommandRouter`（校验分发）+ `PresentationQueue`（演出排队），**一次只拆一块**。
 - 新代码一律写在目标分层；旧 MVC 代码只做 [TODO.md](TODO.md) 里的必要修补，不顺手加功能。
 
 ### 网络同步专项

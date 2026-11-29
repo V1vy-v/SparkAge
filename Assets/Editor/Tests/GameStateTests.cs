@@ -1,4 +1,4 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using SparkAge.Core;
 using SparkAge.Core.Hex;
 using SparkAge.Core.Map;
@@ -14,7 +14,10 @@ public class GameStateTests
     {
         var map = new MapData(5, 5);
         foreach (var (c, t) in tiles) map.Tiles[c].Type = t;
-        return new GameState(new GameInfo() , new StaticInfo());
+
+        var state = new GameState(new GameInfo(), new StaticInfo());
+        state.LoadMap(map);
+        return state;
     }
 
     [Test]

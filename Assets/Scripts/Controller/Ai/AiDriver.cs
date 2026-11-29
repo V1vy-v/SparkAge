@@ -1,8 +1,8 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Controller.Network;
 using SparkAge.Core;
 using SparkAge.Core.Ai;
-using SparkAge.Core.Orders;
+using SparkAge.Core.Commands;
 using System.Collections;
 using UnityEngine;
 
@@ -47,7 +47,7 @@ namespace SparkAge.Controller.Ai
 
                 if (steps >= maxStepsPerTurn)
                 {
-                    NetworkMgr.Instance.ExecuteAndBroadcast(new EndPhaseOrder(aiPlayerId), null);
+                    NetworkMgr.Instance.ExecuteAndBroadcast(new EndPhaseCommand(aiPlayerId), null);
 
                     aiPlayerId = state.CurrentPlayer;
                     steps = 0;
@@ -59,9 +59,9 @@ namespace SparkAge.Controller.Ai
                     continue;
                 }
 
-                BaseOrder order = decider.Decide();
+                Command order = decider.Decide();
                 if (order == null)
-                    order = new EndPhaseOrder(aiPlayerId);
+                    order = new EndPhaseCommand(aiPlayerId);
 
                 NetworkMgr.Instance.ExecuteAndBroadcast(order, null);
                 steps++;
@@ -69,7 +69,7 @@ namespace SparkAge.Controller.Ai
                 if (state.IsGameOver)
                     yield break;
 
-                if (order is EndPhaseOrder)
+                if (order is EndPhaseCommand)
                 {
                     aiPlayerId = state.CurrentPlayer;
                     steps = 0;

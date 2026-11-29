@@ -11,9 +11,9 @@
 | ID | 问题 | 位置 | 修复建议 | 状态 |
 |---|---|---|---|---|
 | B-01 | 地块对象被创建两遍：`MapView.Init()` 内已调用 `BuildTiles()`，`GameController.InitView()` 又调一次，地图物件翻倍 | `Assets/Scripts/View/MapView.cs:38`、`Assets/Scripts/Controller/GameController.cs:180` | 只保留一处（建议 `Init` 内建图，`InitView` 删除该行），并确认 `MapRoot` 已就绪 | ☐ 待修 |
-| B-02 | 地图边缘造兵/建城搜索出生点会越界：`FindunitspawnNear` 对邻居未做 `IsInMap` 判断就访问 `Map.Tiles[...]` | `Assets/Scripts/Core/GameState.cs:279-291` | 邻居访问前加 `Map.IsInMap(point)` 判断；补 EditMode 测试覆盖四角 | ☐ 待修 |
+| B-02 | 地图边缘造兵/建城搜索出生点会越界：`FindunitspawnNear` 对邻居未做 `IsInMap` 判断就访问 `Map.Tiles[...]` | `Assets/Scripts/Core/GameState.cs:279-291` | 邻居访问前加 `Map.IsInMap(point)` 判断；补 EditMode 测试覆盖四角 | ✅ 已修（M2） |
 | B-03 | 移动/攻击范围高亮对象池写死 128 / 32，`ShowRange` 不判上界，移动力高的单位会 `IndexOutOfRange` | `Assets/Scripts/View/SelectionView.cs:118-132`、`Assets/Scripts/View/SelectionView.cs:211-228` | 改为按需扩容（或先算好数量再取），并加边界保护 | ☐ 待修 |
-| B-04 | `OtherPlayerAlive(int PlayerId)` 忽略参数，实际返回“是否还有人活着”，语义错误 | `Assets/Scripts/Core/GameState.cs:149-150` | 改为 `Players.Any(p => p.IsAlive && p.ID != PlayerId)` | ☐ 待修 |
+| B-04 | `OtherPlayerAlive(int PlayerId)` 忽略参数，实际返回“是否还有人活着”，语义错误 | `Assets/Scripts/Core/GameState.cs:149-150` | 改为 `Players.Any(p => p.IsAlive && p.ID != PlayerId)` | ✅ 已修（M2） |
 | B-05 | 城市易主后表现不换：`UpdateCity` 只改名字颜色，模型仍是旧主 prefab，边界与模型不一致 | `Assets/Scripts/View/CityView.cs:98-123` | 易主时销毁旧对象、按新 owner 重建（模型 + 名字 + 边界），或抽 `RebuildCityView(city)` | ☐ 待修 |
 | B-06 | 攻下城市后未重算角色加成：`Owner` 改了但 `MaxHp/Def/ProductionPerTurn` 仍是旧主特性 | `Assets/Scripts/Core/GameState.cs:786-820` | 占领后调用 `RefreshCityCharacterStats(city)`，并同步给客户端 | ☐ 待修 |
 | B-07 | 地图过小时除零 / 空噪声网格：`ValueNoise.Generate` 收到 0 尺寸，`Sample` 除以 `(width-1)` | `Assets/Scripts/Core/Map/MapGenerator.cs:14`、`Assets/Scripts/Core/Map/ValueNoise.cs:26` | 对 `gridSize`、`width`、`height` 做下限校验（≥2）并给出配置报错 | ☐ 待修 |
@@ -23,8 +23,8 @@
 
 | ID | 问题 | 位置 | 修复建议 | 状态 |
 |---|---|---|---|---|
-| B-09 | **订单可伪造**：`OnOrderMsg` 未校验 `msg.PlayerId` 与连接槽位归属，服务端只比对“是否当前玩家”，任何客户端都能替当前玩家下单 | `Assets/Scripts/Controller/Network/NetworkMgr.cs:146-150` | 用 `conn.connectionId → slot → PlayerId` 反查并以该 ID 为准，丢弃消息内的 `PlayerId`；配合 Command 化（见 R-01） | ☐ 待修 |
-| B-10 | `GetPlayerId` 未命中时 `Array.FindIndex` 返回 -1，会 `IndexOutOfRange`（当前未被调用，属隐患） | `Assets/Scripts/Controller/Network/NetworkMgr.cs:25` | 找不到就返回 0 / 抛带上下文异常，不要直接索引 | ☐ 待修 |
+| B-09 | **订单可伪造**：`OnOrderMsg` 未校验 `msg.PlayerId` 与连接槽位归属，服务端只比对“是否当前玩家”，任何客户端都能替当前玩家下单 | `Assets/Scripts/Controller/Network/NetworkMgr.cs:146-150` | 用 `conn.connectionId → slot → PlayerId` 反查并以该 ID 为准，丢弃消息内的 `PlayerId`；配合 Command 化（见 R-01） | ✅ 已修（M2） |
+| B-10 | `GetPlayerId` 未命中时 `Array.FindIndex` 返回 -1，会 `IndexOutOfRange`（当前未被调用，属隐患） | `Assets/Scripts/Controller/Network/NetworkMgr.cs:25` | 找不到就返回 0 / 抛带上下文异常，不要直接索引 | ✅ 已修（M2） |
 | B-11 | 友军格被算进“可移动”高亮，但 `CanStand` 不允许停留 → 高亮可点、点了报错 | `Assets/Scripts/Core/GameState.cs:328-333` | `moveTiles` 排除己方单位占位；或允许“穿过不可停”单独标记 | ☐ 待修 |
 | B-12 | 相机初始化把六边形尺寸硬编码成 1，与 `GameController.hexSize` 不一致时视野偏移 | `Assets/Scripts/View/CameraController.cs:31` | 由 `GameController` 传入实际 `hexSize` | ☐ 待修 |
 | B-13 | 两套音量系统：`GameSettings` 走 `AudioListener.volume`，`SettingPanel` 又直接改 `AudioMgr`；都不持久化，音效滑条/开关是空实现 | `Assets/Scripts/Framework/GameSettings.cs:50`、`Assets/Scripts/View/UI/SettingPanel.cs:21-42` | 统一到一套（建议 AudioMixer + `GameSettings` 持久化），面板只调 `GameSettings` | ☐ 待修 |
@@ -47,16 +47,17 @@
 
 | ID | 任务 | 说明 | 状态 |
 |---|---|---|---|
-| R-01 | 架构迁移：Sim / Replication / Session / Presentation 四层 | 藤蔓式拆 `GameController`，`Order` → `Command`（带 MatchId/Turn/Seq），先拆命令分发 | ☐ 待办 |
+| R-01 | 架构迁移：Core / Protocol / Session / Presentation 四层 | Command 化已完成（见 M2）；剩余：抽 `Core/Rules/*`、拆 `GameController` 为 Session + CommandRouter + PresentationQueue | 🟡 进行中 |
 | R-02 | 存档与恢复 | 服务端快照：SchemaVersion + Seed + RNG 状态 + 实体；写迁移函数与损坏兜底 | ☐ 待办 |
 | R-03 | 断线重连 | SessionToken 鉴权 → 全量快照 → 按 LastAppliedSeq 补增量；客户端收快照即丢弃旧状态 | ☐ 待办 |
 | R-04 | 表现同步 | 由状态 diff + Hint 生成演出队列：可中断、可加速、可跳过，不阻塞输入 | ☐ 待办 |
-| R-05 | 同步消息基础设施 | MatchId/Turn/Seq 字段、幂等应用、过期包丢弃、协议版本号 | ☐ 待办 |
-| R-06 | 命令归属校验 | 与 B-09 合并落地：PlayerId 由连接推导 | ☐ 待办 |
-| R-07 | EditMode 测试骨架 | 先覆盖 `HexCoord`、`Pathfinding`、`GameState` 的纯逻辑分支（B-02/B-04 回填测试） | ☐ 待办 |
+| R-05 | 同步消息基础设施 | MatchId/Turn/Seq 字段、幂等应用、过期包丢弃、协议版本号 | 🟡 基本完成（缺协议版本号） |
+| R-06 | 命令归属校验 | PlayerId 由连接推导 | ✅ 已修（M2） |
+| R-07 | EditMode 测试骨架 | 已能跑通 5 个用例（HexCoord / Pathfinding / GameState），继续补 B-02 边界与战斗结算 | 🟡 进行中 |
 
 ## 三、已完成
 
+- 2026-11-29：**M2 指令层完成** —— `Core/Orders` → `Core/Commands`（带 `MatchId/Turn/Seq`）；`CommandMsg` 不再携带 `PlayerId`，身份由服务端按连接反查（修 B-09）；服务端做对局/回合/序号三重校验并丢弃过期与重复包；顺带修 B-02、B-04、B-10；EditMode 测试 5/5 通过。
 - 2026-11-29：**M1 架构搬迁完成** —— `Model/` → `Core/`（`SparkAge.Core`，`noEngineReferences` 强制零引擎）、消息 → `Protocol/`（新增 `WorldSync`）、`Config` 独立程序集；`GameState.Init(seed)` 去掉对 `NetworkMgr` 的依赖；Unity 2022.3 batchmode 编译零错误。
 - 2026-11-29：删除 `docs/` 下 6 份过期设计文档（design / networking / notes / progress / sync-design / tech），避免与新架构判断冲突。
 - 2026-11-29：新增 `AGENTS.md`（协作契约）与本清单。

@@ -1,6 +1,6 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Config;
-using SparkAge.Core.Orders;
+using SparkAge.Core.Commands;
 using SparkAge.Protocol;
 using SparkAge.View.UI;
 using System;
@@ -23,13 +23,29 @@ namespace SparkAge.Controller.Network
         int[] slotConns = new int[4];
         SlotData[] slots = new SlotData[4];
         public SlotData[] Slots => slots;
-        int GetPlayerId(int connectionId) => slots[Array.FindIndex(slotConns, id => id == connectionId)].PlayerId;
         int mapId;
         public int MapId => mapId;
         int mapSeed;
         public int MapSeed => mapSeed;
         int myPlayerId;
         public int MyPlayerId => myPlayerId;
+
+        //指令序号：本地自增用于去重，服务端记录每个玩家最后接受的序号
+        int localSeq;
+        readonly Dictionary<int, int> lastSeqByPlayer = new Dictionary<int, int>();
+
+        /// <summary>连接 → 槽位 → 玩家 Id；找不到返回 0（绝不直接索引，避免 -1 越界）</summary>
+        int PlayerIdOf(NetworkConnectionToClient conn)
+        {
+            if (conn == null)
+                return 0;
+
+            int idx = Array.FindIndex(slotConns, id => id == conn.connectionId);
+            if (idx < 0 || idx >= slots.Length)
+                return 0;
+
+            return slots[idx].PlayerId;
+        }
         //UI事件
         public event Action<SlotData[]> RoomUpdateEvent;
         //GameController接口
@@ -74,7 +90,7 @@ namespace SparkAge.Controller.Network
             NetworkServer.ReplaceHandler<PlayerCharacterMsg>(OnPlayerCharacterMsg);
             NetworkServer.ReplaceHandler<SelMapMsg>(OnSelMapMsg);
 
-            NetworkServer.ReplaceHandler<OrderMsg>(OnOrderMsg);
+            NetworkServer.ReplaceHandler<CommandMsg>(OnCommandMsg);
             NetworkServer.ReplaceHandler<GameReadyMsg>(OnGameReadyMsg);
         }
         //联机房间消息处理器
@@ -144,15 +160,46 @@ namespace SparkAge.Controller.Network
         {
             conn.Send(gameInitMsg);
         }
-        void OnOrderMsg(NetworkConnectionToClient conn, OrderMsg msg)
+        void OnCommandMsg(NetworkConnectionToClient conn, CommandMsg msg)
         {
-            BaseOrder order = ToOrder(msg);
-            ExecuteAndBroadcast(order, conn);
+            // 1) 身份只认连接：消息里没有 PlayerId，也绝不采信客户端自称
+            int playerId = PlayerIdOf(conn);
+            if (playerId == 0)
+                return;
+
+            // 2) 对局校验：来自另一局的包直接丢弃
+            if (msg.MatchId != 0 && msg.MatchId != mapSeed)
+                return;
+
+            // 3) 去重：同一玩家重复或过期的序号直接丢弃（幂等）
+            if (msg.Seq != 0)
+            {
+                if (lastSeqByPlayer.TryGetValue(playerId, out int last) && msg.Seq <= last)
+                    return;
+
+                lastSeqByPlayer[playerId] = msg.Seq;
+            }
+
+            Command command = ToCommand(msg, playerId);
+            if (command == null)
+                return;
+
+            command.MatchId = mapSeed;
+            command.Turn = msg.Turn;
+
+            ExecuteAndBroadcast(command, conn);
         }
 
         System.Random r = new System.Random();
-        public void ExecuteAndBroadcast(BaseOrder order, NetworkConnectionToClient requester = null)
+        public void ExecuteAndBroadcast(Command order, NetworkConnectionToClient requester = null)
         {
+            if (order == null)
+                return;
+
+            // 网络来源以连接身份为准；AI 等进程内来源沿用调用方给定的身份
+            if (requester != null)
+                order.PlayerId = PlayerIdOf(requester);
+
             ExecuteResult result = networkInput.ExecuteOrder(order);
 
             if (result.Type == ExecuteResultType.Tip)
@@ -323,54 +370,24 @@ namespace SparkAge.Controller.Network
         }
         #endregion
 
-        #region 四、Order翻译器+提供给GameController的方法
-        OrderMsg ToMsg(BaseOrder order)
-        {
-            switch (order)
-            {
-                case MoveUnitOrder o:
-                    return new OrderMsg { Type = OrderType.MoveUnit, PlayerId = o.PlayerId, AggressiveUnitId = o.UnitID, Target = o.Target };
-                case AttackUnitOrder o:
-                    return new OrderMsg { Type = OrderType.AttackUnit, PlayerId = o.PlayerId, AggressiveUnitId = o.AttackerID, PassiveUnitId = o.DefenderID };
-                case AttackCityOrder o:
-                    return new OrderMsg { Type = OrderType.AttackCity, PlayerId = o.PlayerId, AggressiveUnitId = o.AttackerID, PassiveCityId = o.CityID };
-                case FoundCityOrder o:
-                    return new OrderMsg { Type = OrderType.FoundCity, PlayerId = o.PlayerId, AggressiveUnitId = o.UnitID };
-                case BuildUnitOrder o:
-                    return new OrderMsg { Type = OrderType.BuildUnit, PlayerId = o.PlayerId, AggressiveCityId = o.CityID, PassiveUnitType = o.Type };
-                case EndPhaseOrder o:
-                    return new OrderMsg { Type = OrderType.EndPhase, PlayerId = o.PlayerId };
-                default:
-                    return default(OrderMsg);
-            }
-        }
-        BaseOrder ToOrder(OrderMsg msg)
-        {
-            switch (msg.Type)
-            {
-                case OrderType.MoveUnit:
-                    return new MoveUnitOrder(msg.PlayerId, msg.AggressiveUnitId, msg.Target);
-                case OrderType.AttackUnit:
-                    return new AttackUnitOrder(msg.PlayerId, msg.AggressiveUnitId, msg.PassiveUnitId);
-                case OrderType.AttackCity:
-                    return new AttackCityOrder(msg.PlayerId, msg.AggressiveUnitId, msg.PassiveCityId);
-                case OrderType.FoundCity:
-                    return new FoundCityOrder(msg.PlayerId, msg.AggressiveUnitId);
-                case OrderType.BuildUnit:
-                    return new BuildUnitOrder(msg.PlayerId, msg.AggressiveCityId, msg.PassiveUnitType);
-                case OrderType.EndPhase:
-                    return new EndPhaseOrder(msg.PlayerId);
-                default:
-                    return null;
-            }
-        } 
+        #region 四、Command翻译器+提供给GameController的方法
+        CommandMsg ToMsg(Command command) => CommandSerializer.ToMsg(command);
+
+        Command ToCommand(CommandMsg msg, int playerId) => CommandSerializer.ToCommand(msg, playerId);
+
         public void SetGameInitMsg(GameUpdateMsg msg)
         {
             gameInitMsg = msg;
         }
-        public void SendOrder(BaseOrder order)
+        public void SendCommand(Command command)
         {
-            NetworkClient.Send(ToMsg(order));
+            if (command == null)
+                return;
+
+            command.MatchId = mapSeed;
+            command.Seq = ++localSeq;
+
+            NetworkClient.Send(ToMsg(command));
         }
         public void SendGameReady()
         {
@@ -382,6 +399,9 @@ namespace SparkAge.Controller.Network
                 StopHost();
             else if (mode == NetworkManagerMode.ClientOnly)
                 StopClient();
+
+            localSeq = 0;
+            lastSeqByPlayer.Clear();
 
             for (int i = 0; i < slots.Length; i++)
             {

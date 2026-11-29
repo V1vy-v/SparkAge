@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Core.Hex;
 using SparkAge.Core.Units;
 using System.Collections.Generic;
@@ -45,8 +45,9 @@ namespace SparkAge.Protocol
 
     #region 二、游戏局内消息
     //客户端->服务端
-    public enum OrderType
+    public enum CommandType
     {
+        Invalid = 0,
         MoveUnit,
         AttackUnit,
         AttackCity,
@@ -54,17 +55,23 @@ namespace SparkAge.Protocol
         FoundCity,
         EndPhase
     }
-    public struct OrderMsg : NetworkMessage
+    /// <summary>
+    /// 客户端提交的指令。注意：消息里**不带 PlayerId**，
+    /// 发起者身份由服务端根据网络连接反查，客户端自称的身份一律忽略。
+    /// </summary>
+    public struct CommandMsg : NetworkMessage
     {
         //必填
-        public OrderType Type;
-        public int PlayerId;
+        public CommandType Type;
+        public int MatchId;
+        public int Turn;
+        public int Seq;
         //根据类型填
-        public int AggressiveUnitId;
-        public int AggressiveCityId;
-        public UnitType PassiveUnitType;
-        public int PassiveUnitId;
-        public int PassiveCityId;
+        public int AggressiveUnitID;
+        public int AggressiveCityID;
+        public int PassiveUnitID;
+        public int PassiveCityID;
+        public int PassiveUnitType;
         public HexCoord Target;
     }
     public struct GameReadyMsg: NetworkMessage

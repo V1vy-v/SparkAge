@@ -1,6 +1,6 @@
 ﻿using SparkAge.Core.Cities;
 using SparkAge.Core.Hex;
-using SparkAge.Core.Orders;
+using SparkAge.Core.Commands;
 using SparkAge.Core.Units;
 using System;
 using System.Collections.Generic;
@@ -25,12 +25,12 @@ namespace SparkAge.Core.Ai
             usedCities.Clear();
             usedUnits.Clear();
         }
-        public BaseOrder Decide()
+        public Command Decide()
         {
             if (state.CurrentPlayer != playerId)
-                return new EndPhaseOrder(playerId);
+                return new EndPhaseCommand(playerId);
 
-            BaseOrder order = TryBuildUnit();
+            Command order = TryBuildUnit();
             if(order != null) return order;
 
             order = TryFoundCity();
@@ -42,9 +42,9 @@ namespace SparkAge.Core.Ai
             order = TryMove();
             if (order != null) return order;
 
-            return new EndPhaseOrder(playerId);
+            return new EndPhaseCommand(playerId);
         }
-        private BaseOrder TryBuildUnit()
+        private Command TryBuildUnit()
         {
             //城市自动造兵
             foreach (var city in state.AllCities)
@@ -52,12 +52,12 @@ namespace SparkAge.Core.Ai
                 if (city.Owner == playerId && !usedCities.Contains(city.ID))
                 {
                     usedCities.Add(city.ID);
-                    return new BuildUnitOrder(state.CurrentPlayer, city.ID, UnitType.Warrior);
+                    return new BuildUnitCommand(state.CurrentPlayer, city.ID, UnitType.Warrior);
                 }
             }
             return null;
         }
-        private BaseOrder TryFoundCity()
+        private Command TryFoundCity()
         {
             //移民自动建城
             foreach (var settler in state.AllUnits)
@@ -65,12 +65,12 @@ namespace SparkAge.Core.Ai
                 if (settler.Owner == playerId && settler.Type == UnitType.Settler && !usedUnits.Contains(settler.ID))
                 {
                     usedUnits.Add(settler.ID);
-                    return new FoundCityOrder(state.CurrentPlayer, settler.ID);
+                    return new FoundCityCommand(state.CurrentPlayer, settler.ID);
                 }
             }
             return null;
         }
-        private BaseOrder TryAttack()
+        private Command TryAttack()
         {
             foreach (var warrior in state.AllUnits)
             {
@@ -85,20 +85,20 @@ namespace SparkAge.Core.Ai
                     if (targetUnit != null)
                     {
                         usedUnits.Add(warrior.ID);
-                        return new AttackUnitOrder(playerId, warrior.ID, targetUnit.ID);
+                        return new AttackUnitCommand(playerId, warrior.ID, targetUnit.ID);
                     }
 
                     City targetCity = state.GetCityAt(tarHex);
                     if (targetCity != null)
                     {
                         usedUnits.Add(warrior.ID);
-                        return new AttackCityOrder(playerId, warrior.ID, targetCity.ID);
+                        return new AttackCityCommand(playerId, warrior.ID, targetCity.ID);
                     }
                 }
             }
             return null;
         }
-        private BaseOrder TryMove()
+        private Command TryMove()
         {
             foreach (var warrior in state.AllUnits)
             {
@@ -127,7 +127,7 @@ namespace SparkAge.Core.Ai
                     }
                 }
                 if (tarHex == null) continue;
-                return new MoveUnitOrder(state.CurrentPlayer, warrior.ID, (HexCoord)tarHex);
+                return new MoveUnitCommand(state.CurrentPlayer, warrior.ID, (HexCoord)tarHex);
             }
             return null;
         }
