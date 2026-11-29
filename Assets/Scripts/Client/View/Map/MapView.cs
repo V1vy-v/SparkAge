@@ -49,7 +49,11 @@ namespace SparkAge.View
         {
             foreach(var tile in state.Map.Tiles.Values)
             {
-                GameObject obj = Instantiate(GetPrefab(tile.Coord, tile.Type));
+                GameObject prefab = GetPrefab(tile.Coord, tile.Type);
+                if (prefab == null)
+                    continue;
+
+                GameObject obj = Instantiate(prefab);
 
                 obj.transform.SetParent(mapRoot, false);
                 obj.transform.position = HexLayout.HexToPixel(tile.Coord, hexSize, 0);
@@ -76,6 +80,12 @@ namespace SparkAge.View
                     tiles = grassTiles;
                     break;
             }
+            if (tiles == null || tiles.Count == 0)
+            {
+                Debug.LogError($"MapView: 地形 {type} 没有可用 Prefab（Resources/Prefabs/Tiles）");
+                return null;
+            }
+
             int hash = coord.Q * 73856093 ^ coord.R * 19349663 ^ seed * 83492791;
             int index = Mathf.Abs(hash) % tiles.Count;
             return tiles[index];

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace SparkAge.Core.Map
 {
@@ -13,18 +13,24 @@ namespace SparkAge.Core.Map
 
         public static void Generate(int seed, int gridSize)
         {
-            n = gridSize;
-            grid = new float[gridSize, gridSize];
+            n = Math.Max(2, gridSize);
+            grid = new float[n, n];
             var rng = new Random(seed);
-            for (int y = 0; y < gridSize; y++)
-                for (int x = 0; x < gridSize; x++)
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
                     grid[x, y] = (float)rng.NextDouble();
         }
 
         public static float Sample(int q, int r, int width, int height)
         {
-            float fx = (float)q / (width - 1) * (n - 1);
-            float fy = (float)r / (height - 1) * (n - 1);
+            if (grid == null)
+                return 0f;
+
+            int w = Math.Max(2, width);
+            int h = Math.Max(2, height);
+
+            float fx = (float)q / (w - 1) * (n - 1);
+            float fy = (float)r / (h - 1) * (n - 1);
 
             int x0 = (int)fx, y0 = (int)fy;
             int x1 = Math.Min(x0 + 1, n - 1);

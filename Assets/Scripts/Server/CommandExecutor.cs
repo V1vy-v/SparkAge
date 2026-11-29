@@ -1,4 +1,4 @@
-﻿using SparkAge.Core;
+using SparkAge.Core;
 using SparkAge.Core.Cities;
 using SparkAge.Core.Commands;
 using SparkAge.Core.Hex;
@@ -26,6 +26,9 @@ namespace SparkAge.Server
         {
             if (order == null)
                 return Fail("指令无效");
+
+            // 每条指令独立结算：死亡记录只对本条指令产生的增量有意义
+            state.BeginDelta();
 
             if (state.IsGameOver)
                 return Fail("游戏已结束");

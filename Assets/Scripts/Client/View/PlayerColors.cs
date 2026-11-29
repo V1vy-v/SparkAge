@@ -1,10 +1,10 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace SparkAge.View
 {
-    public static class ViewTools
+    public static class PlayerColors
     {
         public static Color GetPlayerColor(int owner) => owner switch
         {

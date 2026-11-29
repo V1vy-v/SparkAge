@@ -23,6 +23,8 @@ namespace SparkAge.View
         Dictionary<int, List<GameObject>> cityPrefabs = new Dictionary<int, List<GameObject>>();
         Dictionary<int, GameObject> cityBorderRoots = new Dictionary<int, GameObject>();
         Dictionary<int, GameObject> borderPrefabs = new Dictionary<int, GameObject>();
+        // 记录每座城市当前的表现归属，用于检测易主
+        readonly Dictionary<int, int> cityOwners = new Dictionary<int, int>();
 
         public void Init(GameState state, float hexSize)
         {
@@ -79,29 +81,43 @@ namespace SparkAge.View
         /// </summary>
         public GameObject BuildCity(City city)
         {
-            GameObject obj = Instantiate(cityPrefabs[city.Owner][(state.CityCount(city.Owner) - 1) % 4]);
+            if (!cityPrefabs.TryGetValue(city.Owner, out List<GameObject> prefabs) || prefabs.Count == 0)
+            {
+                Debug.LogError($"CityView: 玩家 {city.Owner} 没有城市 Prefab");
+                return null;
+            }
+
+            GameObject obj = Instantiate(prefabs[(state.CityCount(city.Owner) - 1) % prefabs.Count]);
             obj.transform.position = HexLayout.HexToPixel(city.Position, hexSize, 0.2f);
             cityObjs[city.ID] = obj;
+            cityOwners[city.ID] = city.Owner;
 
             //显示名字
             TextMeshPro name = obj.GetComponentInChildren<TextMeshPro>();
             name.SetText(city.Name);
-            name.color = ViewTools.GetPlayerColor(city.Owner);
+            name.color = PlayerColors.GetPlayerColor(city.Owner);
             //创建城市边界对象
             CreateCityBorder(city);
             return obj;
         }
         /// <summary>
-        /// 更新城市
+        /// 更新城市：易主时整体重建（模型、名字、边界都要换）
         /// </summary>
-        /// <param name="city"></param>
         public void UpdateCity(City city)
         {
             if (!cityObjs.TryGetValue(city.ID, out GameObject obj))
                 return;
+
+            if (cityOwners.TryGetValue(city.ID, out int owner) && owner != city.Owner)
+            {
+                RemoveCity(city);
+                BuildCity(city);
+                return;
+            }
+
             //更新城市名字颜色
             TextMeshPro name = obj.GetComponentInChildren<TextMeshPro>();
-            name.color = ViewTools.GetPlayerColor(city.Owner);
+            name.color = PlayerColors.GetPlayerColor(city.Owner);
             //更新城市边界对象
             if(cityBorderRoots.TryGetValue(city.ID, out GameObject root))
             {
@@ -123,7 +139,23 @@ namespace SparkAge.View
         }
         public void RemoveCity(City city)
         {
+            int cityId = city.ID;
 
+            if (cityObjs.TryGetValue(cityId, out GameObject obj))
+            {
+                if (obj != null)
+                    Destroy(obj);
+                cityObjs.Remove(cityId);
+            }
+
+            if (cityBorderRoots.TryGetValue(cityId, out GameObject root))
+            {
+                if (root != null)
+                    Destroy(root);
+                cityBorderRoots.Remove(cityId);
+            }
+
+            cityOwners.Remove(cityId);
         }
     }
 }

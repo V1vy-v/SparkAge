@@ -1,4 +1,5 @@
 using SparkAge.Controller;
+using SparkAge.View.UI.World;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -16,6 +17,9 @@ namespace SparkAge.View.UI
 
         public Transform CanvasRect => canvas;
 
+        /// <summary>世界血条层（挂在 Canvas/HealthBarRoot 上，由本类创建）</summary>
+        public WorldHealthBarLayer WorldBars { get; private set; }
+
         public IUIInput UIInput { get; private set; }
         public void SetUIInput(IUIInput uiInput) => UIInput = uiInput;
 
@@ -27,6 +31,13 @@ namespace SparkAge.View.UI
             GameObject canvasObj = Object.Instantiate(Resources.Load<GameObject>("Prefabs/UI/Canvas"));
             canvas = canvasObj.transform;
             Object.DontDestroyOnLoad(canvasObj);
+
+            // 世界血条统一归 UI 管：挂到 Canvas 的 HealthBarRoot 上
+            Transform barRoot = canvas.Find("HealthBarRoot");
+            if (barRoot != null)
+                WorldBars = barRoot.gameObject.AddComponent<WorldHealthBarLayer>();
+            else
+                Debug.LogError("UIManager: Canvas 下找不到 HealthBarRoot，血条不会显示");
         }
 
         /// <summary>取面板并显示（不存在则创建）</summary>

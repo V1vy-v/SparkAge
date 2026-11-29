@@ -10,14 +10,14 @@
 
 | ID | 问题 | 位置 | 修复建议 | 状态 |
 |---|---|---|---|---|
-| B-01 | 地块对象被创建两遍：`MapView.Init()` 内已调用 `BuildTiles()`，`GameController.InitView()` 又调一次，地图物件翻倍 | `Assets/Scripts/View/MapView.cs:38`、`Assets/Scripts/Controller/GameController.cs:180` | 只保留一处（建议 `Init` 内建图，`InitView` 删除该行），并确认 `MapRoot` 已就绪 | ☐ 待修 |
+| B-01 | 地块对象被创建两遍：`MapView.Init()` 内已调用 `BuildTiles()`，`GameController.InitView()` 又调一次，地图物件翻倍 | `Assets/Scripts/View/MapView.cs:38`、`Assets/Scripts/Controller/GameController.cs:180` | 只保留一处（建议 `Init` 内建图，`InitView` 删除该行），并确认 `MapRoot` 已就绪 | ✅ 已修（M4） |
 | B-02 | 地图边缘造兵/建城搜索出生点会越界：`FindunitspawnNear` 对邻居未做 `IsInMap` 判断就访问 `Map.Tiles[...]` | `Assets/Scripts/Core/GameState.cs:279-291` | 邻居访问前加 `Map.IsInMap(point)` 判断；补 EditMode 测试覆盖四角 | ✅ 已修（M2） |
-| B-03 | 移动/攻击范围高亮对象池写死 128 / 32，`ShowRange` 不判上界，移动力高的单位会 `IndexOutOfRange` | `Assets/Scripts/View/SelectionView.cs:118-132`、`Assets/Scripts/View/SelectionView.cs:211-228` | 改为按需扩容（或先算好数量再取），并加边界保护 | ☐ 待修 |
+| B-03 | 移动/攻击范围高亮对象池写死 128 / 32，`ShowRange` 不判上界，移动力高的单位会 `IndexOutOfRange` | `Assets/Scripts/View/SelectionView.cs:118-132`、`Assets/Scripts/View/SelectionView.cs:211-228` | 改为按需扩容（或先算好数量再取），并加边界保护 | ✅ 已修（M4） |
 | B-04 | `OtherPlayerAlive(int PlayerId)` 忽略参数，实际返回“是否还有人活着”，语义错误 | `Assets/Scripts/Core/GameState.cs:149-150` | 改为 `Players.Any(p => p.IsAlive && p.ID != PlayerId)` | ✅ 已修（M2） |
-| B-05 | 城市易主后表现不换：`UpdateCity` 只改名字颜色，模型仍是旧主 prefab，边界与模型不一致 | `Assets/Scripts/View/CityView.cs:98-123` | 易主时销毁旧对象、按新 owner 重建（模型 + 名字 + 边界），或抽 `RebuildCityView(city)` | ☐ 待修 |
-| B-06 | 攻下城市后未重算角色加成：`Owner` 改了但 `MaxHp/Def/ProductionPerTurn` 仍是旧主特性 | `Assets/Scripts/Core/GameState.cs:786-820` | 占领后调用 `RefreshCityCharacterStats(city)`，并同步给客户端 | ☐ 待修 |
-| B-07 | 地图过小时除零 / 空噪声网格：`ValueNoise.Generate` 收到 0 尺寸，`Sample` 除以 `(width-1)` | `Assets/Scripts/Core/Map/MapGenerator.cs:14`、`Assets/Scripts/Core/Map/ValueNoise.cs:26` | 对 `gridSize`、`width`、`height` 做下限校验（≥2）并给出配置报错 | ☐ 待修 |
-| B-08 | 空引用：找不到 `UnitCfg` 时 `cfg.Prefab` 直接 NRE；`GetPrefab` 在 `tiles` 为空时取模除零 | `Assets/Scripts/View/UnitView.cs:88-92`、`Assets/Scripts/View/MapView.cs:79-81` | 加载后校验配置完整性并 `Debug.LogError` 明确缺失项 | ☐ 待修 |
+| B-05 | 城市易主后表现不换：`UpdateCity` 只改名字颜色，模型仍是旧主 prefab，边界与模型不一致 | `Assets/Scripts/View/CityView.cs:98-123` | 易主时销毁旧对象、按新 owner 重建（模型 + 名字 + 边界），或抽 `RebuildCityView(city)` | ✅ 已修（M4） |
+| B-06 | 攻下城市后未重算角色加成：`Owner` 改了但 `MaxHp/Def/ProductionPerTurn` 仍是旧主特性 | `Assets/Scripts/Core/GameState.cs:786-820` | 占领后调用 `RefreshCityCharacterStats(city)`，并同步给客户端 | ✅ 已修（M4） |
+| B-07 | 地图过小时除零 / 空噪声网格：`ValueNoise.Generate` 收到 0 尺寸，`Sample` 除以 `(width-1)` | `Assets/Scripts/Core/Map/MapGenerator.cs:14`、`Assets/Scripts/Core/Map/ValueNoise.cs:26` | 对 `gridSize`、`width`、`height` 做下限校验（≥2）并给出配置报错 | ✅ 已修（M4） |
+| B-08 | 空引用：找不到 `UnitCfg` 时 `cfg.Prefab` 直接 NRE；`GetPrefab` 在 `tiles` 为空时取模除零 | `Assets/Scripts/View/UnitView.cs:88-92`、`Assets/Scripts/View/MapView.cs:79-81` | 加载后校验配置完整性并 `Debug.LogError` 明确缺失项 | ✅ 已修（M4） |
 
 ### P1 — 安全 / 一致性
 
@@ -25,8 +25,8 @@
 |---|---|---|---|---|
 | B-09 | **订单可伪造**：`OnOrderMsg` 未校验 `msg.PlayerId` 与连接槽位归属，服务端只比对“是否当前玩家”，任何客户端都能替当前玩家下单 | `Assets/Scripts/Controller/Network/NetworkMgr.cs:146-150` | 用 `conn.connectionId → slot → PlayerId` 反查并以该 ID 为准，丢弃消息内的 `PlayerId`；配合 Command 化（见 R-01） | ✅ 已修（M2） |
 | B-10 | `GetPlayerId` 未命中时 `Array.FindIndex` 返回 -1，会 `IndexOutOfRange`（当前未被调用，属隐患） | `Assets/Scripts/Controller/Network/NetworkMgr.cs:25` | 找不到就返回 0 / 抛带上下文异常，不要直接索引 | ✅ 已修（M2） |
-| B-11 | 友军格被算进“可移动”高亮，但 `CanStand` 不允许停留 → 高亮可点、点了报错 | `Assets/Scripts/Core/GameState.cs:328-333` | `moveTiles` 排除己方单位占位；或允许“穿过不可停”单独标记 | ☐ 待修 |
-| B-12 | 相机初始化把六边形尺寸硬编码成 1，与 `GameController.hexSize` 不一致时视野偏移 | `Assets/Scripts/View/CameraController.cs:31` | 由 `GameController` 传入实际 `hexSize` | ☐ 待修 |
+| B-11 | 友军格被算进“可移动”高亮，但 `CanStand` 不允许停留 → 高亮可点、点了报错 | `Assets/Scripts/Core/GameState.cs:328-333` | `moveTiles` 排除己方单位占位；或允许“穿过不可停”单独标记 | ✅ 已修（M4） |
+| B-12 | 相机初始化把六边形尺寸硬编码成 1，与 `GameController.hexSize` 不一致时视野偏移 | `Assets/Scripts/View/CameraController.cs:31` | 由 `GameController` 传入实际 `hexSize` | ✅ 已修（M4） |
 | B-13 | 两套音量系统：`GameSettings` 走 `AudioListener.volume`，`SettingPanel` 又直接改 `AudioMgr`；都不持久化，音效滑条/开关是空实现 | `Assets/Scripts/Framework/GameSettings.cs:50`、`Assets/Scripts/View/UI/SettingPanel.cs:21-42` | 统一到一套（建议 AudioMixer + `GameSettings` 持久化），面板只调 `GameSettings` | ☐ 待修 |
 | B-14 | 昵称每次启动被清空：`Main` 先 `Reset()` 再 `DeleteLegacySave()`，登录框永远为空 | `Assets/Scripts/Main.cs:10-11` | 保留“每次会话重新输入”的意图，但要删掉误导性的遗留清理，或改为记住上次昵称 | ☐ 待修 |
 | B-15 | AI 槽位 `Ready` 恒为 true，导致“四人全准备”实际只等人类，与注释/文案不符 | `Assets/Scripts/Protocol/NetMessages.cs:36-42` | 明确“AI 视为已准备”的规则并写进注释，或改为按实际人数判断开局 | ☐ 待修 |
@@ -39,7 +39,7 @@
 | B-17 | `TEST.cs` 是遗留调试脚本（挂 `MeshFilter` 跑 `HexMeshFactory`） | `Assets/Scripts/TEST.cs` | 确认无引用后删除 | ☐ 待修 |
 | B-18 | `EventCenter.Clear()` 全工程无人调用，切场景后订阅残留 | `Assets/Scripts/Framework/EventCenter/EventCenter.cs:113` | 在场景卸载/会话结束时清理，或改为随 Session 生命周期管理 | ☐ 待修 |
 | B-19 | `UIManager.IsBlockingUI` 定义后从未使用 | `Assets/Scripts/View/UI/UIManager.cs:20` | 删除或接入输入判定 | ☐ 待修 |
-| B-20 | `CityView.RemoveCity` 空实现，`RemoveCityEvent` 从未触发 | `Assets/Scripts/View/CityView.cs:124`、`Assets/Scripts/Framework/EventCenter/EventDefine.cs:65` | 要么实现，要么删掉事件与空方法 | ☐ 待修 |
+| B-20 | `CityView.RemoveCity` 空实现，`RemoveCityEvent` 从未触发 | `Assets/Scripts/View/CityView.cs:124`、`Assets/Scripts/Framework/EventCenter/EventDefine.cs:65` | 要么实现，要么删掉事件与空方法 | ✅ 已修（M4） |
 | B-21 | `GameState.Init` 里 `points` 取了却没用；`CreateInitialUnits` 假定玩家数 ≤ 4 | `Assets/Scripts/Core/GameState.cs:64`、`Assets/Scripts/Core/GameState.cs:71-81` | 删除冗余变量；对玩家数做上限校验（槽位固定 4） | ☐ 待修 |
 | B-22 | 永不产生的失败原因枚举：`WrongCityID` / `WrongUnitID` 从不返回 | `Assets/Scripts/Core/GameState.cs:542`、`Assets/Scripts/Core/GameState.cs:582` | 补校验或删除枚举值 | ☐ 待修 |
 
@@ -57,6 +57,8 @@
 
 ## 三、已完成
 
+- 2026-11-30：**缺陷修复 + 目录整理** —— 修 B-01（地块重复创建）、B-03（高亮池越界）、B-05（城市易主不换模型）、B-06（攻城不重算角色加成）、B-07（小地图除零）、B-08（配置/预制体缺失空引用）、B-11（友军格误入可移动高亮）、B-12（相机硬编码尺寸）、B-20（`RemoveCity` 空实现）；新增 `GameState.MarkDead` 统一死亡登记，修掉主机端 `FoundCity` 演出的 `NullReferenceException`。
+- 2026-11-30：**目录整理** —— SO 资产移到 `Assets/Configs/`；`Client/UI` 拆为 `Core / Panels / Widgets / World`；`Client/View` 拆为 `Camera / Map / Units / Cities`；血条改为 UI 统一管理（`WorldHealthBarLayer` 挂在 Canvas/HealthBarRoot，由 `UIManager` 创建），`HealthBarUI` → `HealthBarView`，`ViewTools` → `PlayerColors`。
 - 2026-11-29：**GamePresenter 抽出** —— Hint → 事件/UI 的翻译从 `GameController` 移到 `Client/Presentation/GamePresenter.cs`，阶段切换通过回调交还控制器；`GameController.Presentation.cs` 只剩网络消息入口与流程恢复。
 - 2026-11-29：**程序集拆分完成** —— 新增 `SparkAge.Server`（`CommandExecutor` / `ExecuteResult`）与 `SparkAge.Client`（Controller / View / Framework / AudioMgr），`Assembly-CSharp` 只剩 `Main.cs` 与 `TEST.cs`；依赖方向 `Client → Server → Protocol/Config → Core` 由 asmdef 强制，5 个程序集全部产出 DLL，测试 6/6。
 - 2026-11-29：**服务端与表现解耦** —— `GameController.Commands` 不再触发 View 事件、不再直接调 UI；主机本地表现改走 `ExecuteAndBroadcast → PresentLocal → ApplyHint` 同一条路径；`UIManager` 由全局单例改为 `Main` 创建并注入（面板由 UIManager 创建时 `Bind`）。

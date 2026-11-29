@@ -1,4 +1,4 @@
-﻿using SparkAge.Config;
+using SparkAge.Config;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
 using SparkAge.Core;
@@ -89,6 +89,13 @@ namespace SparkAge.View
             foreach(var unitCfg in ConfigMgr.Instance.unitCfgs)
                 if(unitCfg.Type == unit.Type)
                     cfg = unitCfg;
+
+            if (cfg == null || cfg.Prefab == null)
+            {
+                Debug.LogError($"UnitView: 找不到单位配置或 Prefab，type={unit.Type}（id={unit.ID}）");
+                return null;
+            }
+
             GameObject unitObj = Instantiate(cfg.Prefab);
             unitObjs[unit.ID] = unitObj;
             unitObj.transform.position = HexLayout.HexToPixel(unit.Position, hexSize, 0.5f);

@@ -1,4 +1,4 @@
-﻿using SparkAge.Controller.Network;
+using SparkAge.Controller.Network;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
 using SparkAge.Core;
@@ -210,21 +210,35 @@ namespace SparkAge.View
         /// <param name="reachableHex"></param>
         public void ShowRange()
         {
-            //显示可到达范围对象
+            //显示可到达范围对象（池不够用时按需扩容，避免移动力高的单位越界）
             int i = 0;
             foreach (var hex in moveHex)
             {
-                moveObjs[i].SetActive(true);
-                moveObjs[i].transform.position = HexLayout.HexToPixel(hex, hexSize, 0.26f);
+                GameObject obj = EnsurePoolItem(moveObjs, rangeBlue, i);
+                obj.SetActive(true);
+                obj.transform.position = HexLayout.HexToPixel(hex, hexSize, 0.26f);
                 i++;
             }
             i = 0;
             foreach (var hex in attackHex)
             {
-                attackObjs[i].SetActive(true);
-                attackObjs[i].transform.position = HexLayout.HexToPixel(hex, hexSize, 0.26f);
+                GameObject obj = EnsurePoolItem(attackObjs, rangeRed, i);
+                obj.SetActive(true);
+                obj.transform.position = HexLayout.HexToPixel(hex, hexSize, 0.26f);
                 i++;
             }
+        }
+
+        /// <summary>按下标取池对象，不够就实例化新的</summary>
+        private GameObject EnsurePoolItem(List<GameObject> pool, GameObject prefab, int index)
+        {
+            while (pool.Count <= index)
+            {
+                GameObject obj = Instantiate(prefab, highlightRoot);
+                obj.SetActive(false);
+                pool.Add(obj);
+            }
+            return pool[index];
         }
 
         /// <summary>

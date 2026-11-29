@@ -525,8 +525,7 @@ namespace SparkAge.Core
                 return new FoundCityResult(false, FoundCityFailReason.OccupiedByCity, null);
 
             //单位注销
-            settler.IsDead = true;
-            units.Remove(settler);
+            MarkDead(settler);
 
             //新建城市
             List<string> cityNames = gameInfo.GetPlayerInfo(settler.Owner).CharacterInfo.CityNames;
@@ -587,8 +586,7 @@ namespace SparkAge.Core
             bool canEnter = false;
             if (defenderIsDead)
             {
-                defender.IsDead = true;
-                units.Remove(defender);
+                MarkDead(defender);
                 if (GetCityAt(target) == null)
                 {
                     attacker.Position = target;
@@ -605,8 +603,7 @@ namespace SparkAge.Core
             }
             if (attackerIsDead)
             {
-                attacker.IsDead = true;
-                units.Remove(attacker);
+                MarkDead(attacker);
             }
             attacker.MovementLeft = 0;
 
@@ -658,9 +655,9 @@ namespace SparkAge.Core
             if (cityIsDead)
             {
                 int oldOwner = city.Owner;
-                //更换城市所属与血量
+                //更换城市所属：血量上限、防御、产能都要按新主的角色特性重算
                 city.Owner = attacker.Owner;
-                city.Hp = city.MaxHp;
+                RefreshCityCharacterStats(city);
                 //更新攻方单位位置
                 attacker.Position = city.Position;
                 //更新玩家状态
@@ -671,16 +668,17 @@ namespace SparkAge.Core
                     defenderIsDead = true;
                     defender.IsAlive = false;
 
+                    // 先把要消灭的单位收集起来：MarkDead 会修改 units，不能在遍历中直接删
+                    List<Unit> eliminated = new List<Unit>();
                     foreach (var unit in AllUnits)
-                    {
                         if (unit.Owner == defender.ID)
-                        {
-                            unit.IsDead = true;
-                            defenderUnits.Add(unit);
-                        }
-                    }
+                            eliminated.Add(unit);
 
-                    units.RemoveAll(unit => unit.Owner == defender.ID);
+                    foreach (var unit in eliminated)
+                    {
+                        MarkDead(unit);
+                        defenderUnits.Add(unit);
+                    }
 
                     UpdateGameOverState();
                 }

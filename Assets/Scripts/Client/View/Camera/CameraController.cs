@@ -1,4 +1,4 @@
-﻿using SparkAge.Controller.Network;
+using SparkAge.Controller.Network;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
 using SparkAge.Core.Hex;
@@ -26,13 +26,13 @@ namespace SparkAge.View
         /// <summary>
         /// 摄像机位置初始化：地图中央
         /// </summary>
-        public void Init(HexCoord center, HexCoord topRight, HexCoord bottomLeft)
+        public void Init(HexCoord center, HexCoord topRight, HexCoord bottomLeft, float hexSize)
         {
-            this.center = HexLayout.HexToPixel(center, 1f, 0);
-            this.topRight = HexLayout.HexToPixel(topRight, 1f, 0); ;
-            this.bottomLeft = HexLayout.HexToPixel(bottomLeft, 1f, 0);
+            this.center = HexLayout.HexToPixel(center, hexSize, 0);
+            this.topRight = HexLayout.HexToPixel(topRight, hexSize, 0);
+            this.bottomLeft = HexLayout.HexToPixel(bottomLeft, hexSize, 0);
 
-            this.target = HexLayout.HexToPixel(center, 1f, 0);
+            this.target = HexLayout.HexToPixel(center, hexSize, 0);
             transform.rotation = Quaternion.Euler(pitch, 0, 0);
 
             EventCenter.Instance.AddListener<InitialSettlers>(OnInitialSettlers);

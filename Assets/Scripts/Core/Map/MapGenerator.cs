@@ -1,4 +1,4 @@
-﻿using SparkAge.Core.Hex;
+using SparkAge.Core.Hex;
 using System;
 
 namespace SparkAge.Core.Map
@@ -10,8 +10,12 @@ namespace SparkAge.Core.Map
     {
         public static MapData Generate(int width, int height, int seed)
         {
+            // 地图太小会让噪声采样除零，这里兜个下限
+            width = Math.Max(3, width);
+            height = Math.Max(3, height);
+
             MapData map = new MapData(width, height);
-            ValueNoise.Generate(seed, (int)MathF.Min(width / 3, height / 3));
+            ValueNoise.Generate(seed, Math.Max(2, (int)MathF.Min(width / 3, height / 3)));
 
             //随机地形
             foreach(var tile in map.Tiles)

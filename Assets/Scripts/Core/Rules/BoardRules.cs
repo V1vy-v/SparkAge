@@ -75,12 +75,14 @@ namespace SparkAge.Core.Rules
                         continue;
                     }
 
-                    //可到达地块
+                    //可到达地块（友军占据的格子可以穿过，但不能停留，因此不进高亮）
                     if (!movementLeftDic.TryGetValue(newHex, out int old) || remaining > old)
                     {
                         movementLeftDic[newHex] = remaining;
                         queue.Enqueue(newHex);
-                        moveTiles.Add(newHex);
+
+                        if (state.GetUnitAt(newHex) == null)
+                            moveTiles.Add(newHex);
                     }
                 }
             }

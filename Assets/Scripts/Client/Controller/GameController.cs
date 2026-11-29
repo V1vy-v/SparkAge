@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Client;
 using SparkAge.Config;
 using SparkAge.Controller.Ai;
@@ -185,7 +185,7 @@ namespace SparkAge.Controller
                 () => (curPlayerName, curCharacterName),
                 () => phase = GamePhase.Animating);
 
-            gameObject.GetComponent<HealthBarMgr>().Init(state, unitView, cityView, Camera.main, UI.CanvasRect);
+            UI?.WorldBars?.Init(state, unitView, cityView, Camera.main);
         }
         private void RegisterRuntimeEndpoints()
         {
@@ -195,8 +195,7 @@ namespace SparkAge.Controller
 
         private void InitView()
         {
-            //构建地图
-            mapView.BuildTiles();
+            //地图已在 MapView.Init 时构建，这里不再重复建
 
             //显示HUD
             var panel = UI.ShowPanel<HUD>();
@@ -207,7 +206,7 @@ namespace SparkAge.Controller
 
             //初始化摄像机脚本
             (HexCoord, HexCoord, HexCoord) keyPos = state.GetMapKeyPos();
-            CameraController.Init(keyPos.Item1, keyPos.Item2, keyPos.Item3);
+            CameraController.Init(keyPos.Item1, keyPos.Item2, keyPos.Item3, hexSize);
         }
         private void InitHostWorldState()
         {

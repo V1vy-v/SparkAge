@@ -61,6 +61,24 @@ Bootstrap  启动装配（Main + Assembly-CSharp）        → 待建：按参�
 依赖方向（编译期强制）：`Client → Server → {Protocol, Config} → Core`，`Client` 另可直接引用 `Protocol/Config/Core`。
 **Server 不能引用 Client**——服务端要用的东西必须下沉到 Core/Protocol/Server。
 
+### 目录约定
+
+```text
+Assets/Configs/{Character,City,Map,Unit}   ScriptableObject 资产（不放代码目录）
+Assets/Scripts/Core/{Hex,Map,Units,Cities,Players,StaticInfos,Commands,Rules}
+Assets/Scripts/Protocol
+Assets/Scripts/Config                      只放 .cs 与 asmdef
+Assets/Scripts/Server
+Assets/Scripts/Client/
+├── Controller/{Ai,Network}                流程、网络、AI 编排
+├── Presentation/                           GamePresenter（Hint → 事件/UI）
+├── Framework/{EventCenter,Hex}             事件中心、Hex 表现工具
+├── View/{Camera,Map,Units,Cities}          世界表现，一个子系统一个目录
+└── UI/{Core,Panels,Widgets,World}          UIManager/BasePanel、面板、控件、世界血条
+```
+
+命名：表现层用 `XxxView`，面板用 `XxxPanel`，UI 控件用 `XxxWidget`/`XxxItem`，服务端服务用 `XxxService`/`XxxExecutor`。
+
 ### 依赖与边界
 
 - 依赖方向**单向**：`Bootstrap → {Server, Client} → {Protocol, Config} → Core`。禁止反向引用。
