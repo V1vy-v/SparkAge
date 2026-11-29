@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+using SparkAge.Framework;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace SparkAge.View.UI
@@ -11,35 +12,19 @@ namespace SparkAge.View.UI
 
         protected override void Init()
         {
-            //关闭面板
-            btnClose.onClick.AddListener(() =>
-            {
-                UI.HidePanel<SettingPanel>();
-            });
+            btnClose.onClick.AddListener(() => UI.HidePanel<SettingPanel>());
 
-            //开关音乐
-            togMusic.onValueChanged.AddListener((v) =>
-            {
-                AudioMgr.Instance.SetIsOpen(v);
-            });
+            //打开面板时同步当前设置
+            sldMusic.SetValueWithoutNotify(GameSettings.MusicVolume);
+            sldSound.SetValueWithoutNotify(GameSettings.SoundVolume);
+            togMusic.SetIsOnWithoutNotify(GameSettings.MusicOn);
+            togSound.SetIsOnWithoutNotify(GameSettings.SoundOn);
 
-            //开关音效
-            togSound.onValueChanged.AddListener((v) =>
-            {
+            togMusic.onValueChanged.AddListener(v => AudioMgr.Instance.SetMusicEnabled(v));
+            togSound.onValueChanged.AddListener(v => AudioMgr.Instance.SetSoundEnabled(v));
 
-            });
-
-            //修改音乐音量
-            sldMusic.onValueChanged.AddListener((v) =>
-            {
-                AudioMgr.Instance.ChangeValue(v);
-            });
-
-            //修改音效音量
-            sldSound.onValueChanged.AddListener((v) =>
-            {
-
-            });
+            sldMusic.onValueChanged.AddListener(v => AudioMgr.Instance.SetMusicVolume(v));
+            sldSound.onValueChanged.AddListener(v => AudioMgr.Instance.SetSoundVolume(v));
         }
     }
 }

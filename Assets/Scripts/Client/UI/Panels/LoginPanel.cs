@@ -1,4 +1,4 @@
-﻿using SparkAge.Controller.Network;
+using SparkAge.Controller.Network;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,7 +23,9 @@ namespace SparkAge.View.UI
         public override void ShowMe()
         {
             base.ShowMe();
-            inputName.text = "";
+
+            // 带出上次用的昵称，直接回车即可
+            inputName.text = LocalPlayerProfile.NickName;
             inputName.ActivateInputField();
         }
     }

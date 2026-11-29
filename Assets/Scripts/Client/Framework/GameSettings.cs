@@ -1,14 +1,21 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace SparkAge.Framework
 {
+    /// <summary>
+    /// 玩家设置：音量与开关。唯一负责持久化的地方，实际生效由 AudioMgr 读取后应用。
+    /// </summary>
     public static class GameSettings
     {
         private const string MusicVolumeKey = "SparkAge.MusicVolume";
         private const string SoundVolumeKey = "SparkAge.SoundVolume";
+        private const string MusicOnKey = "SparkAge.MusicOn";
+        private const string SoundOnKey = "SparkAge.SoundOn";
 
         public static float MusicVolume { get; private set; } = 0.5f;
         public static float SoundVolume { get; private set; } = 0.5f;
+        public static bool MusicOn { get; private set; } = true;
+        public static bool SoundOn { get; private set; } = true;
 
         static GameSettings()
         {
@@ -19,35 +26,36 @@ namespace SparkAge.Framework
         {
             MusicVolume = PlayerPrefs.GetFloat(MusicVolumeKey, 0.5f);
             SoundVolume = PlayerPrefs.GetFloat(SoundVolumeKey, 0.5f);
-            Apply();
+            MusicOn = PlayerPrefs.GetInt(MusicOnKey, 1) == 1;
+            SoundOn = PlayerPrefs.GetInt(SoundOnKey, 1) == 1;
         }
 
         public static void SetMusicVolume(float value)
         {
             MusicVolume = Mathf.Clamp01(value);
             PlayerPrefs.SetFloat(MusicVolumeKey, MusicVolume);
-            Apply();
+            PlayerPrefs.Save();
         }
 
         public static void SetSoundVolume(float value)
         {
             SoundVolume = Mathf.Clamp01(value);
             PlayerPrefs.SetFloat(SoundVolumeKey, SoundVolume);
-            Apply();
-        }
-
-        public static void Save()
-        {
-            PlayerPrefs.SetFloat(MusicVolumeKey, MusicVolume);
-            PlayerPrefs.SetFloat(SoundVolumeKey, SoundVolume);
             PlayerPrefs.Save();
         }
 
-        private static void Apply()
+        public static void SetMusicOn(bool on)
         {
-            // 当前项目还没有 AudioMixer，先用 AudioListener 控制全局音量。
-            // 音乐和音效分别保存，后续接 AudioMixer 时再分别应用。
-            AudioListener.volume = SoundVolume;
+            MusicOn = on;
+            PlayerPrefs.SetInt(MusicOnKey, on ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        public static void SetSoundOn(bool on)
+        {
+            SoundOn = on;
+            PlayerPrefs.SetInt(SoundOnKey, on ? 1 : 0);
+            PlayerPrefs.Save();
         }
     }
 }

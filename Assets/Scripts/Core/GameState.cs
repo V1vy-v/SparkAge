@@ -72,7 +72,6 @@ namespace SparkAge.Core
             nxtUnitID = 0;
             nxtCityID = 0;
             //初始化玩家信息
-            List<HexCoord> points = Map.FindSpawnPointsFirst(4);
             for (int i = 0; i < gameInfo.PlayerInfos.Count; i++)
             {
                 var playerInfo = gameInfo.PlayerInfos[i];
@@ -82,10 +81,17 @@ namespace SparkAge.Core
         public void CreateInitialUnits()
         {
             List<HexCoord> points = Map.FindSpawnPointsFirst(4);
-            for (int i = 0; i < gameInfo.PlayerInfos.Count; i++)
+
+            // 出生点表固定 4 个，玩家数超过时不再分配（槽位上限也是 4）
+            int playerCount = Math.Min(gameInfo.PlayerInfos.Count, points.Count);
+
+            for (int i = 0; i < playerCount; i++)
             {
                 HexCoord? spawnPoint = FindSpawnPoint(points[i]);
-                Unit newUnit = new Unit(nxtUnitID++, gameInfo.PlayerInfos[i].Id, (HexCoord)spawnPoint, GetUnitInfo(UnitType.Settler));
+                if (spawnPoint == null)
+                    continue;
+
+                Unit newUnit = new Unit(nxtUnitID++, gameInfo.PlayerInfos[i].Id, spawnPoint.Value, GetUnitInfo(UnitType.Settler));
                 ApplyUnitCharacterBonus(newUnit);
                 units.Add(newUnit);
             }

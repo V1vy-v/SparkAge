@@ -1,25 +1,19 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace SparkAge.Controller.Network
 {
+    /// <summary>
+    /// 本机玩家资料。昵称记在本地，下次启动自动带出来，不用每次重输。
+    /// </summary>
     public static class LocalPlayerProfile
     {
-        private const string LegacyNickNameKey = "SparkAge.NickName";
+        private const string NickNameKey = "SparkAge.NickName";
 
         public static string NickName { get; private set; } = "";
 
-        public static void Reset()
+        static LocalPlayerProfile()
         {
-            NickName = "";
-        }
-
-        public static void DeleteLegacySave()
-        {
-            if (!PlayerPrefs.HasKey(LegacyNickNameKey))
-                return;
-
-            PlayerPrefs.DeleteKey(LegacyNickNameKey);
-            PlayerPrefs.Save();
+            NickName = PlayerPrefs.GetString(NickNameKey, "");
         }
 
         public static void Save(string name)
@@ -27,11 +21,11 @@ namespace SparkAge.Controller.Network
             string finalName = name == null ? "" : name.Trim();
 
             if (string.IsNullOrEmpty(finalName))
-            {
                 finalName = "玩家" + Random.Range(1000, 9999);
-            }
 
             NickName = finalName;
+            PlayerPrefs.SetString(NickNameKey, finalName);
+            PlayerPrefs.Save();
         }
     }
 }

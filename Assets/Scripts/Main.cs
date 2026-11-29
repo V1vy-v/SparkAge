@@ -7,8 +7,6 @@ public class Main : MonoBehaviour
 {
     void Start()
     {
-        LocalPlayerProfile.Reset();
-        LocalPlayerProfile.DeleteLegacySave();
         GameSettings.Load();
 
         // 组合根：UI 管理器在这里创建，并显式交给需要它的对象
