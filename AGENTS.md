@@ -94,7 +94,7 @@ Assets/Scripts/Client/
 
 - ✅ M1（2026-11-29）：`Model/` → `Core/`、消息 → `Protocol/`、`Config` 独立程序集，`Core` 已与引擎/Mirror 隔离。
 - ✅ M2（2026-11-29）：`Orders` → `Core/Commands`（带 `MatchId/Turn/Seq`），`CommandMsg` 不携带 `PlayerId`，身份一律由服务端按连接反查；服务端做对局/回合/序号校验。
-- 下一步 M3：把 `GameState` 里的规则抽成 `Core/Rules/*`；把 `GameController` 拆为 `Session`（流程）+ `CommandRouter`（校验分发）+ `PresentationQueue`（演出排队），**一次只拆一块**。
+- 🟡 M3（进行中）：`Core/Rules/BoardRules` 与 `CommandExecutor` / `GamePresenter` 已抽出；剩余两块——`GameController` 进一步拆成流程对象、`EventCenter` 从静态改为会话实例（这两块要一起做，都在同一批文件上）。
 - 新代码一律写在目标分层；旧 MVC 代码只做 [TODO.md](TODO.md) 里的必要修补，不顺手加功能。
 
 ### 网络同步专项
