@@ -1,22 +1,22 @@
 using UnityEngine;
 
-namespace SparkAge.Controller.Network
+namespace SparkAge.Client
 {
     /// <summary>
-    /// 本机玩家资料。昵称记在本地，下次启动自动带出来，不用每次重输。
+    /// 本机玩家资料。实例由 Main 创建并注入，昵称记在本地，下次启动自动带出。
     /// </summary>
-    public static class LocalPlayerProfile
+    public sealed class PlayerProfile
     {
         private const string NickNameKey = "SparkAge.NickName";
 
-        public static string NickName { get; private set; } = "";
+        public string NickName { get; private set; }
 
-        static LocalPlayerProfile()
+        public PlayerProfile()
         {
             NickName = PlayerPrefs.GetString(NickNameKey, "");
         }
 
-        public static void Save(string name)
+        public void Save(string name)
         {
             string finalName = name == null ? "" : name.Trim();
 

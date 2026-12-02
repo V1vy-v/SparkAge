@@ -1,4 +1,4 @@
-using SparkAge.Framework;
+﻿using SparkAge.Framework;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,11 +20,11 @@ namespace SparkAge.View.UI
             togMusic.SetIsOnWithoutNotify(GameSettings.MusicOn);
             togSound.SetIsOnWithoutNotify(GameSettings.SoundOn);
 
-            togMusic.onValueChanged.AddListener(v => AudioMgr.Instance.SetMusicEnabled(v));
-            togSound.onValueChanged.AddListener(v => AudioMgr.Instance.SetSoundEnabled(v));
+            togMusic.onValueChanged.AddListener(v => UI.Audio?.SetMusicEnabled(v));
+            togSound.onValueChanged.AddListener(v => UI.Audio?.SetSoundEnabled(v));
 
-            sldMusic.onValueChanged.AddListener(v => AudioMgr.Instance.SetMusicVolume(v));
-            sldSound.onValueChanged.AddListener(v => AudioMgr.Instance.SetSoundVolume(v));
+            sldMusic.onValueChanged.AddListener(v => UI.Audio?.SetMusicVolume(v));
+            sldSound.onValueChanged.AddListener(v => UI.Audio?.SetSoundVolume(v));
         }
     }
 }

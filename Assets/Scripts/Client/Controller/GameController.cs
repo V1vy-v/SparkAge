@@ -109,7 +109,7 @@ namespace SparkAge.Controller
             RegisterRuntimeEndpoints();
 
             //音乐控制
-            AudioMgr.Instance.SetBGM(Resources.Load<AudioClip>("Audio/GameSceneMusic"));
+            UI?.Audio?.SetBGM(Resources.Load<AudioClip>("Audio/GameSceneMusic"));
         }
         private void Start()
         {

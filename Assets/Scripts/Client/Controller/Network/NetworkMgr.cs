@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Config;
 using SparkAge.Core;
 using SparkAge.Core.Commands;
@@ -351,7 +351,7 @@ namespace SparkAge.Controller.Network
         public override void OnClientConnect()
         {
             base.OnClientConnect();
-            NetworkClient.Send(new PlayerNameMsg() { Name = LocalPlayerProfile.NickName });
+            NetworkClient.Send(new PlayerNameMsg() { Name = UI.Profile.NickName });
             Connected?.Invoke();
         }
         //处理客户端侧断连逻辑

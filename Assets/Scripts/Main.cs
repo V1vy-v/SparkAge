@@ -1,3 +1,4 @@
+using SparkAge.Client;
 using SparkAge.Controller.Network;
 using SparkAge.Framework;
 using SparkAge.View.UI;
@@ -9,8 +10,14 @@ public class Main : MonoBehaviour
     {
         GameSettings.Load();
 
-        // 组合根：UI 管理器在这里创建，并显式交给需要它的对象
-        UIManager ui = new UIManager();
+        // 组合根：这里创建客户端服务，并显式注入给需要它们的对象
+        PlayerProfile profile = new PlayerProfile();
+        AudioMgr audio = FindObjectOfType<AudioMgr>();
+
+        if (audio == null)
+            Debug.LogError("Main: 场景里没有 AudioMgr，音量设置不会生效");
+
+        UIManager ui = new UIManager(profile, audio);
 
         if (NetworkMgr.Instance != null)
             NetworkMgr.Instance.SetUI(ui);

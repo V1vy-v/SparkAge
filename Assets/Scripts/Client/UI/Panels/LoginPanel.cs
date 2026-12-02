@@ -1,4 +1,4 @@
-using SparkAge.Controller.Network;
+﻿using SparkAge.Controller.Network;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,7 +14,7 @@ namespace SparkAge.View.UI
             btnCompleted.onClick.AddListener(() =>
             {
                 //保存客户端信息
-                LocalPlayerProfile.Save(inputName.text);
+                UI.Profile.Save(inputName.text);
                 UI.GetPanel<BeginPanel>().ShowMe();
                 HideMe();
             });
@@ -25,7 +25,7 @@ namespace SparkAge.View.UI
             base.ShowMe();
 
             // 带出上次用的昵称，直接回车即可
-            inputName.text = LocalPlayerProfile.NickName;
+            inputName.text = UI.Profile.NickName;
             inputName.ActivateInputField();
         }
     }

@@ -1,4 +1,4 @@
-﻿using SparkAge.Controller.Network;
+using SparkAge.Controller.Network;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -43,7 +43,7 @@ namespace SparkAge.View.UI
             }
 
             UI.CloseAllPanel();
-            AudioMgr.Instance.SetBGM(Resources.Load<AudioClip>("Audio/BeginSceneMusic"));
+            UI?.Audio?.SetBGM(Resources.Load<AudioClip>("Audio/BeginSceneMusic"));
             SceneManager.LoadSceneAsync("BeginScene");
         }
 

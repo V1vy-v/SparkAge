@@ -3,23 +3,21 @@ using UnityEngine;
 
 /// <summary>
 /// 音频总控：只在这里把 GameSettings 的数值应用到 AudioSource / AudioListener。
-/// 面板只调用这里的 SetXxx，不直接改 AudioSource。
+/// 由 Main 找到并注入给 UIManager，面板通过 UI.Audio 使用，不再是全局单例。
 /// </summary>
 public class AudioMgr : MonoBehaviour
 {
-    public static AudioMgr Instance { get; private set; }
-
     [SerializeField] AudioSource bgmSource;
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
+        // 场景里只允许存在一个音频管理器
+        if (FindObjectsOfType<AudioMgr>().Length > 1)
         {
             Destroy(gameObject);
             return;
         }
 
-        Instance = this;
         DontDestroyOnLoad(gameObject);
     }
 

@@ -1,3 +1,4 @@
+using SparkAge.Client;
 using SparkAge.Controller;
 using SparkAge.View.UI.World;
 using System.Collections.Generic;
@@ -20,14 +21,22 @@ namespace SparkAge.View.UI
         /// <summary>世界血条层（挂在 Canvas/HealthBarRoot 上，由本类创建）</summary>
         public WorldHealthBarLayer WorldBars { get; private set; }
 
+        /// <summary>音频总控（由 Main 注入）</summary>
+        public AudioMgr Audio { get; }
+        /// <summary>本机玩家资料（由 Main 注入）</summary>
+        public PlayerProfile Profile { get; }
+
         public IUIInput UIInput { get; private set; }
         public void SetUIInput(IUIInput uiInput) => UIInput = uiInput;
 
         public bool IsPointerOverUI =>
             EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
-        public UIManager()
+        public UIManager(PlayerProfile profile, AudioMgr audio)
         {
+            Profile = profile;
+            Audio = audio;
+
             GameObject canvasObj = Object.Instantiate(Resources.Load<GameObject>("Prefabs/UI/Canvas"));
             canvas = canvasObj.transform;
             Object.DontDestroyOnLoad(canvasObj);

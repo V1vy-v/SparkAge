@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Controller.Network;
 using TMPro;
 using UnityEngine;
@@ -35,7 +35,7 @@ namespace SparkAge.View.UI
         public override void ShowMe()
         {
             base.ShowMe();
-            txtNickName.SetText(LocalPlayerProfile.NickName);
+            txtNickName.SetText(UI.Profile.NickName);
         }
     }
 }
