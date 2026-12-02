@@ -1,5 +1,6 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Config;
+using SparkAge.Core;
 using SparkAge.Core.Commands;
 using SparkAge.Server;
 using SparkAge.Protocol;
@@ -21,8 +22,8 @@ namespace SparkAge.Controller.Network
         public event Action<string> ConnectFailed;
 
         //房间界面内容
-        int[] slotConns = new int[4];
-        SlotData[] slots = new SlotData[4];
+        int[] slotConns = new int[ConfigIds.MaxPlayers];
+        SlotData[] slots = new SlotData[ConfigIds.MaxPlayers];
         public SlotData[] Slots => slots;
         int mapId;
         public int MapId => mapId;

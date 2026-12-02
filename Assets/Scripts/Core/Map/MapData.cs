@@ -1,10 +1,10 @@
-﻿using SparkAge.Core.Hex;
+using SparkAge.Core.Hex;
 using System.Collections.Generic;
 
 namespace SparkAge.Core.Map
 {
     /// <summary>
-    /// 地图数据类
+    /// 地图数据：坐标 → 地块，外加基础几何信息。
     /// </summary>
     public class MapData
     {
@@ -17,17 +17,19 @@ namespace SparkAge.Core.Map
         public bool IsInMap(HexCoord hexCoord) => Tiles.ContainsKey(hexCoord);
         //地图中心地块
         public HexCoord Center => new HexCoord(Width / 2, Height / 2);
-        //获取4个随机出生点
-        public List<HexCoord> FindSpawnPointsFirst(int num)
+
+        /// <summary>四个固定出生点（左上 / 右上 / 左下 / 右下），数量由房间上限决定</summary>
+        public List<HexCoord> FindSpawnPointsFirst()
         {
-            return new List<HexCoord> 
-            { 
-                new HexCoord(Width / 4, Height / 4), 
-                new HexCoord(Width / 4 * 3, Height / 4), 
+            return new List<HexCoord>
+            {
+                new HexCoord(Width / 4, Height / 4),
+                new HexCoord(Width / 4 * 3, Height / 4),
                 new HexCoord(Width / 4, Height / 4 * 3),
                 new HexCoord(Width / 4 * 3, Height / 4 * 3)
             };
         }
+
         //地图初始化
         public MapData(int width, int height)
         {

@@ -11,16 +11,16 @@ namespace SparkAge.Controller.Ai
     public class AiDriver
     {
         GameState state;
-        GameSession session;
+        GameInfo gameInfo;
         AiDecider decider;
         WaitForSeconds stepDelay;
         int maxStepsPerTurn;
-        bool IsAi(int id) => session.GetControllerType(id) == ControllerType.AI;
+        bool IsAi(int id) => gameInfo.GetPlayerInfo(id)?.IsAi == true;
 
-        public AiDriver(GameState state, GameSession session, AiDecider decider, float stepDelay = 1f, int maxStepsPerTurn = 100)
+        public AiDriver(GameState state, GameInfo gameInfo, AiDecider decider, float stepDelay = 1f, int maxStepsPerTurn = 100)
         {
             this.state = state;
-            this.session = session;
+            this.gameInfo = gameInfo;
             this.decider = decider;
             this.stepDelay = new WaitForSeconds(stepDelay);
             this.maxStepsPerTurn = maxStepsPerTurn;

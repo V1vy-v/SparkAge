@@ -64,7 +64,6 @@ namespace SparkAge.Controller
         [SerializeField] CameraController CameraController; //相机控制器
 
         //控制层引用
-        GameSession session;
         AiDriver aiDriver;
         //数据层引用
         GameState state;
@@ -156,6 +155,8 @@ namespace SparkAge.Controller
                     IsAi = slot.isAI
                 });
             }
+
+            gameInfo.RebuildIndex();
         }
         private void BuildModelAndView()
         {
@@ -164,10 +165,7 @@ namespace SparkAge.Controller
 
             executor = new CommandExecutor(state);
 
-            session = new GameSession();
-            session.Init(NetworkMgr.Instance.Slots);
-
-            aiDriver = new AiDriver(state, session, new AiDecider(state));
+            aiDriver = new AiDriver(state, gameInfo, new AiDecider(state));
 
             mapView = gameObject.AddComponent<MapView>();
             mapView.Init(state, hexSize);
@@ -478,7 +476,8 @@ namespace SparkAge.Controller
 
             if (!NetworkServer.active) return;
 
-            if (session.GetControllerType(state.CurrentPlayer) != ControllerType.AI) return;
+            if (state.CurrentPlayer == 0) return;
+            if (gameInfo.GetPlayerInfo(state.CurrentPlayer)?.IsAi != true) return;
 
             isAiTurn = true;
             StartCoroutine(RunAiSequence());

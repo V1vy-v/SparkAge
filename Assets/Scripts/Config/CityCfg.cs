@@ -12,8 +12,5 @@ namespace SparkAge.Config
         public int Hp;
         public int Radius;
         public int Production;
-
-        [Header("引用")]
-        public GameObject Prefab;
     }
 }

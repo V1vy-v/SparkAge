@@ -87,6 +87,7 @@ namespace SparkAge.View.UI
                 panel = obj.AddComponent<T>();
 
             panel.Bind(this);
+            panel.EnsureInit();
             panelDic[panelName] = panel;
 
             created = true;

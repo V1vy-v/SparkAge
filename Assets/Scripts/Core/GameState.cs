@@ -1,4 +1,4 @@
-﻿using SparkAge.Core.Cities;
+using SparkAge.Core.Cities;
 using SparkAge.Core.Hex;
 using SparkAge.Core.Map;
 using SparkAge.Core.Players;
@@ -29,6 +29,11 @@ namespace SparkAge.Core
         List<City> cities;//所有城市数据
         public List<City> AllCities => cities;
 
+        // 按 id 的索引：查询是热路径（血条每帧要查），不能再线性扫 List
+        readonly Dictionary<int, PlayerState> playerById = new Dictionary<int, PlayerState>();
+        readonly Dictionary<int, Unit> unitById = new Dictionary<int, Unit>();
+        readonly Dictionary<int, City> cityById = new Dictionary<int, City>();
+
         int nxtUnitID = 0;//维护单位ID分配
         int nxtCityID = 0;//维护城市ID分配
         int turnNumber;//当前回合数
@@ -36,8 +41,8 @@ namespace SparkAge.Core
         int currentPlayer;//当前可操作的玩家
         public int CurrentPlayer => currentPlayer;
 
-        public bool IsGameOver = false;
-        public int WinnerId;
+        public bool IsGameOver { get; private set; }
+        public int WinnerId { get; private set; }
 
         public GameState(GameInfo gameInfo, StaticInfo staticInfo)
         {
@@ -57,6 +62,20 @@ namespace SparkAge.Core
             Players ??= new List<PlayerState>();
             units ??= new List<Unit>(200);
             cities ??= new List<City>(100);
+
+            RebuildIndex();
+        }
+
+        /// <summary>重建 id 索引（读档 / 外部直接改过列表后调用）</summary>
+        public void RebuildIndex()
+        {
+            playerById.Clear();
+            unitById.Clear();
+            cityById.Clear();
+
+            foreach (var p in Players) playerById[p.ID] = p;
+            foreach (var u in units) unitById[u.ID] = u;
+            foreach (var c in cities) cityById[c.ID] = c;
         }
 
         public void Init(int seed)
@@ -66,21 +85,26 @@ namespace SparkAge.Core
             Players = new List<PlayerState>();
             units = new List<Unit>(200);
             cities = new List<City>(100);
+            playerById.Clear();
+            unitById.Clear();
+            cityById.Clear();
             //当前回合数、当前玩家、当前单位分配ID、当前城市分配ID
             turnNumber = 1;
             currentPlayer = 1;
             nxtUnitID = 0;
             nxtCityID = 0;
+            IsGameOver = false;
+            WinnerId = 0;
             //初始化玩家信息
             for (int i = 0; i < gameInfo.PlayerInfos.Count; i++)
             {
                 var playerInfo = gameInfo.PlayerInfos[i];
-                Players.Add(new PlayerState(playerInfo.Id, playerInfo.Name, playerInfo.CharacterInfo, playerInfo.IsAi));
+                AddPlayer(new PlayerState(playerInfo.Id, playerInfo.Name, playerInfo.CharacterInfo, playerInfo.IsAi));
             }
         }
         public void CreateInitialUnits()
         {
-            List<HexCoord> points = Map.FindSpawnPointsFirst(4);
+            List<HexCoord> points = Map.FindSpawnPointsFirst();
 
             // 出生点表固定 4 个，玩家数超过时不再分配（槽位上限也是 4）
             int playerCount = Math.Min(gameInfo.PlayerInfos.Count, points.Count);
@@ -93,51 +117,45 @@ namespace SparkAge.Core
 
                 Unit newUnit = new Unit(nxtUnitID++, gameInfo.PlayerInfos[i].Id, spawnPoint.Value, GetUnitInfo(UnitType.Settler));
                 ApplyUnitCharacterBonus(newUnit);
-                units.Add(newUnit);
+                AddUnit(newUnit);
             }
         }
 
-        #region 一、查询类方法，随时可调用
-        /// <summary>
-        /// 根据id获取玩家数据方法
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        public PlayerState TryGetPlayer(int id)
+        /// <summary>加入一个玩家并登记索引</summary>
+        public void AddPlayer(PlayerState player)
         {
-            foreach (var player in Players)
-                if (player.ID == id)
-                    return player;
-            return null;
-        }
-        /// <summary>
-        /// 根据id获取单位数据
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        public Unit TryGetUnit(int id)
-        {
-            foreach (var unit in units)
-                if (unit.ID == id)
-                    return unit;
-            return null;
-        }
-        /// <summary>
-        /// 根据id获取城市数据
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        public City TryGetCity(int id)
-        {
-            foreach (var city in cities)
-                if (city.ID == id)
-                    return city;
-            return null;
+            Players.Add(player);
+            playerById[player.ID] = player;
         }
 
-        /// <summary>
-        /// 查询存活玩家数量
-        /// </summary>
+        /// <summary>加入一个单位并登记索引</summary>
+        public void AddUnit(Unit unit)
+        {
+            units.Add(unit);
+            unitById[unit.ID] = unit;
+        }
+
+        /// <summary>加入一座城市并登记索引</summary>
+        public void AddCity(City city)
+        {
+            cities.Add(city);
+            cityById[city.ID] = city;
+        }
+
+        #region 一、查询类方法，随时可调用
+        /// <summary>根据 id 取玩家</summary>
+        public PlayerState TryGetPlayer(int id)
+            => playerById.TryGetValue(id, out PlayerState player) ? player : null;
+
+        /// <summary>根据 id 取单位</summary>
+        public Unit TryGetUnit(int id)
+            => unitById.TryGetValue(id, out Unit unit) ? unit : null;
+
+        /// <summary>根据 id 取城市</summary>
+        public City TryGetCity(int id)
+            => cityById.TryGetValue(id, out City city) ? city : null;
+
+        /// <summary>查询存活玩家数量</summary>
         public int AlivePlayerCount =>
             Players.Count(p => p.IsAlive);
         /// <summary>
@@ -158,13 +176,6 @@ namespace SparkAge.Core
         /// <returns></returns>
         public int CityCount(int owner)
             => cities.Count(c => c.Owner == owner);
-        /// <summary>
-        /// 查询除了自己以外的玩家是否还存活
-        /// </summary>
-        /// <param name="owner"></param>
-        /// <returns></returns>
-        public bool OtherPlayerAlive(int PlayerId)
-            => Players.Any(p => p.IsAlive && p.ID != PlayerId);
 
         /// <summary>
         /// 查询某个格子有没有单位
@@ -296,16 +307,16 @@ namespace SparkAge.Core
         {
             Unit unit = new Unit(id, owner, position, GetUnitInfo(type));
             ApplyUnitCharacterBonus(unit);
-            units.Add(unit);
+            AddUnit(unit);
             return unit;
         }
 
         /// <summary>按服务端下发的数据重建一座城市（客户端副本）</summary>
         public City CreateCity(int id, int owner, string name, HexCoord position)
         {
-            City city = new City(id, owner, name, position, GetCityInfo(0));
+            City city = new City(id, owner, name, position, GetCityInfo(ConfigIds.DefaultCity));
             RefreshCityCharacterStats(city);
-            cities.Add(city);
+            AddCity(city);
             return city;
         }
 
@@ -314,6 +325,7 @@ namespace SparkAge.Core
         {
             unit.IsDead = true;
             deadUnits.Add(unit);
+            unitById.Remove(unit.ID);
             units.Remove(unit);
         }
         #endregion
@@ -335,7 +347,7 @@ namespace SparkAge.Core
         private void RefreshCityCharacterStats(City city)
         {
             CharacterInfo c = GetCharacterInfo(city.Owner);
-            CityInfo baseInfo = GetCityInfo(0);
+            CityInfo baseInfo = GetCityInfo(ConfigIds.DefaultCity);
 
             city.Hp = city.MaxHp = baseInfo.Hp + c.CityHpBonus;
             city.Def = baseInfo.Def + c.CityDefBonus;
@@ -451,7 +463,7 @@ namespace SparkAge.Core
 
             Unit unit = new Unit(nxtUnitID++, city.Owner, (HexCoord)spawnHex, GetUnitInfo(type));
             ApplyUnitCharacterBonus(unit);
-            units.Add(unit);
+            AddUnit(unit);
             city.Production -= production;
 
             return new BuildUnitResult(true, BuildUnitFailReason.Success, unit);
@@ -536,9 +548,9 @@ namespace SparkAge.Core
             //新建城市
             List<string> cityNames = gameInfo.GetPlayerInfo(settler.Owner).CharacterInfo.CityNames;
             string cityName = cityNames[r.Next(cityNames.Count)];
-            City city = new City(nxtCityID++, settler.Owner, cityName, settler.Position, GetCityInfo(0));
+            City city = new City(nxtCityID++, settler.Owner, cityName, settler.Position, GetCityInfo(ConfigIds.DefaultCity));
             RefreshCityCharacterStats(city);
-            cities.Add(city);
+            AddCity(city);
 
             return new FoundCityResult(true, FoundCityFailReason.Success, city);
         }

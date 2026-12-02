@@ -83,13 +83,13 @@ namespace SparkAge.Server
             //全量更新
             List<UnitData> unitDatas = new List<UnitData>();
             foreach (var unit in state.AllUnits)
-                unitDatas.Add(Unit2Data(unit));
+                unitDatas.Add(DtoMapper.ToData(unit));
             List<CityData> cityDatas = new List<CityData>();
             foreach (var city in state.AllCities)
-                cityDatas.Add(City2Data(city));
+                cityDatas.Add(DtoMapper.ToData(city));
             List<PlayerData> playerDatas = new List<PlayerData>();
             foreach (var player in state.AllPlayers)
-                playerDatas.Add(Player2Data(player));
+                playerDatas.Add(DtoMapper.ToData(player));
 
             return new ExecuteResult
             {
@@ -110,14 +110,6 @@ namespace SparkAge.Server
                     }
                 }
             };
-
-            //if (NetworkServer.active && session.GetControllerType(state.CurrentPlayer) == ControllerType.AI) 
-            //{ 
-            //    phase = GamePhase.AiPhase;
-            //    HandleAiOrders();
-            //}
-            //else
-            //    phase = GamePhase.PlayerTurn;
         }
         private ExecuteResult TryMoveUnit(int unitId, HexCoord tarHex)
         {
@@ -140,7 +132,7 @@ namespace SparkAge.Server
                     {
                         turnNumber = state.TurnNumber,
                         curPlayer = state.CurrentPlayer,
-                        UnitDatas = new List<UnitData> { Unit2Data(unit) }
+                        UnitDatas = new List<UnitData> { DtoMapper.ToData(unit) }
                     },
                     Hint = new HintMsg
                     {
@@ -172,8 +164,8 @@ namespace SparkAge.Server
                     {
                         turnNumber = state.TurnNumber,
                         curPlayer = state.CurrentPlayer,
-                        UnitDatas = new List<UnitData> { Unit2Data(unit) },
-                        CityDatas = new List<CityData> { City2Data(result.City) }
+                        UnitDatas = new List<UnitData> { DtoMapper.ToData(unit) },
+                        CityDatas = new List<CityData> { DtoMapper.ToData(result.City) }
                     },
                     Hint = new HintMsg
                     {
@@ -206,8 +198,8 @@ namespace SparkAge.Server
                     {
                         turnNumber = state.TurnNumber,
                         curPlayer = state.CurrentPlayer,
-                        UnitDatas = new List<UnitData> { Unit2Data(result.Unit) },
-                        CityDatas = new List<CityData> { City2Data(city) }
+                        UnitDatas = new List<UnitData> { DtoMapper.ToData(result.Unit) },
+                        CityDatas = new List<CityData> { DtoMapper.ToData(city) }
                     },
                     Hint = new HintMsg
                     {
@@ -241,7 +233,7 @@ namespace SparkAge.Server
                     {
                         turnNumber = state.TurnNumber,
                         curPlayer = state.CurrentPlayer,
-                        UnitDatas = new List<UnitData> { Unit2Data(attacker), Unit2Data(defender) }
+                        UnitDatas = new List<UnitData> { DtoMapper.ToData(attacker), DtoMapper.ToData(defender) }
                     },
                     Hint = new HintMsg
                     {
@@ -273,20 +265,20 @@ namespace SparkAge.Server
 
             //构建上传消息
             List<UnitData> unitDatas = new List<UnitData>();
-            unitDatas.Add(Unit2Data(attacker));
+            unitDatas.Add(DtoMapper.ToData(attacker));
 
             List<int> deadUnitIds = new List<int>();
 
             foreach (var unit in result.DefenderUnits)
             {
-                unitDatas.Add(Unit2Data(unit));
+                unitDatas.Add(DtoMapper.ToData(unit));
                 deadUnitIds.Add(unit.ID);
             }
 
             List<PlayerData> playerDatas = new List<PlayerData>();
             foreach (var player in state.AllPlayers)
             {
-                playerDatas.Add(Player2Data(player));
+                playerDatas.Add(DtoMapper.ToData(player));
             }
 
             return new ExecuteResult
@@ -299,7 +291,7 @@ namespace SparkAge.Server
                         turnNumber = state.TurnNumber,
                         curPlayer = state.CurrentPlayer,
                         UnitDatas = unitDatas,
-                        CityDatas = new List<CityData> { City2Data(city) },
+                        CityDatas = new List<CityData> { DtoMapper.ToData(city) },
                         PlayerDatas = playerDatas
                     },
                     Hint = new HintMsg
@@ -362,30 +354,6 @@ namespace SparkAge.Server
             AttackCityFailReason.IsSettler => "攻击失败：移民不能攻击",
             AttackCityFailReason.Unreachable => "攻击失败：目标城市不在攻击范围内",
             _ => "攻击失败"
-        };
-        private static UnitData Unit2Data(Unit unit) => new UnitData
-        {
-            Id = unit.ID,
-            Owner = unit.Owner,
-            Type = unit.Type,
-            Position = unit.Position,
-            Hp = unit.Hp,
-            MovementLeft = unit.MovementLeft,
-            IsDead = unit.IsDead
-        };
-        private static CityData City2Data(City city) => new CityData
-        {
-            Id = city.ID,
-            Owner = city.Owner,
-            Name = city.Name,
-            Position = city.Position,
-            Production = city.Production,
-            Hp = city.Hp,
-        };
-        private static PlayerData Player2Data(PlayerState player) => new PlayerData
-        {
-            Id = player.ID,
-            IsAlive = player.IsAlive
         };
     }
 }

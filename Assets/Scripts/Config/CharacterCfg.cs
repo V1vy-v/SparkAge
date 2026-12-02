@@ -20,8 +20,5 @@ namespace SparkAge.Config
         public int CityHpBonus;
         public int CityDefBonus;
         public int CityProductionBonus;
-
-        [Header("引用")]
-        public GameObject Prefab;
     }
 }
