@@ -57,6 +57,7 @@
 
 ## 三、已完成
 
+- 2026-12-03：**配置索引收敛** —— 新增 `Config/GameConfig`（一个 SO 指向全部条目 + 装配前校验），`ConfigMgr` 从"场景挂 4 个列表"改为"场景挂 1 个资产引用"；新增 `ConfigTests` 3 个用例覆盖资产接线与校验，测试 9/9。
 - 2026-12-03：**输入系统迁移** —— 安装 `com.unity.inputsystem` 1.14.2，Active Input Handling 改为 Both；新增 `Client/Input/InputReader` 作为唯一输入入口，`GameController` 与 `CameraController` 不再直接调输入 API；`SparkAge.Client.asmdef` 增加 `Unity.InputSystem` 引用。
 - 2026-12-03：**阶段机与事件作用域** —— 阶段与结算状态抽到 `Client/GameFlow`（`GameController` 517 → 448 行）；`EventCenter` 增加静态 `Reset()`，开局换新总线，不再依赖 `Clear()` 的调用顺序。
 - 2026-12-02：**代码清理（A/B/C/D）** —— 删除 `OtherPlayerAlive`、`HexMeshFactory`、`HexSpriteFactory`、`CityCfg.Prefab`、`CharacterCfg.Prefab`；`GameSession` 并入 `GameInfo`；`FindSpawnPointsFirst` 去掉无效参数；`IsGameOver/WinnerId` 改只读属性；新增 `ConfigIds`；DTO 映射移到 `Protocol.DtoMapper`；`GameState/GameInfo` 加 id 字典索引；`BasePanel.EnsureInit` 修正面板初始化时机；槽位数组改用 `ConfigIds.MaxPlayers`；`AudioMgr` 与 `PlayerProfile` 改为注入。

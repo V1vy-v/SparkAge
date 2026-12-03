@@ -67,7 +67,8 @@ Bootstrap  启动装配（Main + Assembly-CSharp）        → 待建：按参�
 ### 目录约定
 
 ```text
-Assets/Configs/{Character,City,Map,Unit}   ScriptableObject 资产（不放代码目录）
+Assets/Configs/{Character,City,Map,Unit}   ScriptableObject 条目（不放代码目录）
+Assets/Configs/GameConfig.asset            配置索引：指向全部条目，场景里只引用它
 Assets/Scripts/Core/{Hex,Map,Units,Cities,Players,StaticInfos,Commands,Rules}
 Assets/Scripts/Protocol
 Assets/Scripts/Config                      只放 .cs 与 asmdef
