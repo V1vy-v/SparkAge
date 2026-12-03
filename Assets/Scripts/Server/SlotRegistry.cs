@@ -70,7 +70,7 @@ namespace SparkAge.Server
         {
             slot = default;
 
-            int idx = FirstFreeHumanSlot();
+            int idx = FirstJoinableSlot();
             if (idx < 0)
                 return false;
 
@@ -90,13 +90,21 @@ namespace SparkAge.Server
             return true;
         }
 
-        /// <summary>第一个既不是 AI、也没有连接占用的槽位</summary>
-        public int FirstFreeHumanSlot()
+        /// <summary>
+        /// 第一个能坐人的槽位：没被连接占用，且不是"存档里锁定的 AI"。
+        /// 新开局的槽位都是 AI 占位，人进来就顶替掉。
+        /// </summary>
+        public int FirstJoinableSlot()
         {
             for (int i = 0; i < slots.Length; i++)
             {
-                if (!slots[i].isAI && slotConns[i] < 0)
-                    return i;
+                if (slotConns[i] >= 0)
+                    continue;
+
+                if (slots[i].Locked && slots[i].isAI)
+                    continue;
+
+                return i;
             }
 
             return -1;

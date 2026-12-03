@@ -42,6 +42,9 @@ namespace SparkAge.View.UI
                 yield return null;
             }
 
+            // 血条挂在常驻 Canvas 上，返回大厅前显式清掉
+            UI?.WorldBars?.RemoveAllHealthBar();
+
             UI.CloseAllPanel();
             UI?.Audio?.SetBGM(Resources.Load<AudioClip>("Audio/BeginSceneMusic"));
             SceneManager.LoadSceneAsync("BeginScene");

@@ -138,7 +138,11 @@ namespace SparkAge.View.UI
         private TMP_Text FindText(string name)
         {
             Transform node = FindDeep(transform, name);
-            return node != null ? node.GetComponent<TMP_Text>() : null;
+            if (node == null)
+                return null;
+
+            // 有的预制体把 TMP 挂在子节点上
+            return node.GetComponent<TMP_Text>() ?? node.GetComponentInChildren<TMP_Text>(true);
         }
 
         private static Transform FindDeep(Transform root, string name)

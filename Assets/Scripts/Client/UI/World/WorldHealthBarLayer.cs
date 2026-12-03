@@ -4,6 +4,7 @@ using SparkAge.Core.Cities;
 using SparkAge.View;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using static SparkAge.Framework.EventCenter.EventDefine;
 using Unit = SparkAge.Core.Units.Unit;
 
@@ -52,10 +53,26 @@ namespace SparkAge.View.UI.World
             EventCenter.Instance.AddListener<AttackCityCompletedEvent>(OnAttackCityCompleted);
         }
 
+        private void OnEnable()
+        {
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
+        }
+
+        private void OnDisable()
+        {
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        }
+
+        /// <summary>场景卸载（对局 → 大厅）时清空血条，血条层挂在常驻 Canvas 上不会自动消失</summary>
+        private void OnSceneUnloaded(Scene scene)
+        {
+            RemoveAllHealthBar();
+            state = null;
+        }
+
         private void OnDestroy()
         {
             RemoveAllHealthBar();
-
             EventCenter.Instance.RemoveListener<InitialSettlers>(OnInitialSettlers);
             EventCenter.Instance.RemoveListener<BuildUnitEvent>(OnBuildUnit);
             EventCenter.Instance.RemoveListener<RemoveUnitEvent>(OnRemoveUnit);

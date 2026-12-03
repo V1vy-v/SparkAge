@@ -26,6 +26,9 @@ namespace SparkAge.Server
         private const string Extension = ".json";
         private const string IndexFileName = "index.json";
 
+        /// <summary>存档位上限，与 UI 的 8 个格子保持一致</summary>
+        public const int MaxSlots = 8;
+
         public string SaveDirectory { get; }
 
         public SaveService(string saveDirectory)
@@ -52,12 +55,19 @@ namespace SparkAge.Server
             }
 
             string safeName = Sanitize(slot);
+            string path = PathOf(safeName);
+
+            // 上限按"新增"判断，覆盖同名存档不算占位
+            if (!File.Exists(path) && List().Count >= MaxSlots)
+            {
+                error = $"存档位已满（上限 {MaxSlots} 个），请先删除旧存档";
+                return false;
+            }
 
             try
             {
                 Directory.CreateDirectory(SaveDirectory);
 
-                string path = PathOf(safeName);
                 string temp = path + ".tmp";
 
                 string json = JsonConvert.SerializeObject(snapshot, Formatting.Indented);

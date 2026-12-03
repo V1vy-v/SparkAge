@@ -29,7 +29,8 @@ namespace SparkAge.View.UI
             if (txtStatus == null)
             {
                 Transform node = FindDeep(transform, "txtStatus");
-                if (node != null) txtStatus = node.GetComponent<TMP_Text>();
+                if (node != null)
+                    txtStatus = node.GetComponent<TMP_Text>() ?? node.GetComponentInChildren<TMP_Text>(true);
             }
 
             if (btnResume != null)

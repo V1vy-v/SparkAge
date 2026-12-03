@@ -57,33 +57,54 @@ namespace SparkAge.Controller
 
         private void OnPauseSaveRequested()
         {
+            Debug.Log($"[Pause] 保存请求 host={NetworkServer.active} state={(state != null)} service={(saveService != null)} panel={(pausePanel != null)}");
+
             if (!NetworkServer.active)
             {
-                pausePanel?.SetStatus("只有房主可以保存存档");
+                Report("只有房主可以保存存档");
                 return;
             }
 
             if (state == null || saveService == null)
             {
-                pausePanel?.SetStatus("存档服务未就绪");
+                Report("存档服务未就绪");
                 return;
             }
 
-            GameSnapshot snapshot = state.Capture();
-            snapshot.SavedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            snapshot.HostName = UI?.Profile?.NickName ?? "";
-            snapshot.SessionId = state.MapSeed.ToString();
+            try
+            {
+                GameSnapshot snapshot = state.Capture();
+                snapshot.SavedAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                snapshot.HostName = UI?.Profile?.NickName ?? "";
+                snapshot.SessionId = state.MapSeed.ToString();
 
-            string slot = $"S{snapshot.TurnNumber:000}_{DateTime.Now:MMdd-HHmmss}";
+                // 同一局同一回合反复点保存应当覆盖，而不是每点一次多一个档
+                string slot = $"M{state.MapSeed}_T{snapshot.TurnNumber:000}";
 
-            if (saveService.TrySave(slot, snapshot, out string error))
-                pausePanel?.SetStatus($"已保存：{slot}");
-            else
-                pausePanel?.SetStatus("保存失败：" + error);
+                if (saveService.TrySave(slot, snapshot, out string error))
+                    Report($"已保存：{slot}");
+                else
+                    Report("保存失败：" + error);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                Report("保存异常：" + e.Message);
+            }
+        }
+
+        /// <summary>保存结果同时写 Console 与面板，方便排查</summary>
+        private void Report(string text)
+        {
+            Debug.Log("[Pause] " + text);
+            pausePanel?.SetStatus(text);
         }
 
         private void OnPauseReturnRequested()
         {
+            // 血条挂在常驻 Canvas 上，退出对局时必须显式清掉
+            UI?.WorldBars?.RemoveAllHealthBar();
+
             UI?.HidePanel<PausePanel>();
             UI?.CloseAllPanel();
 
