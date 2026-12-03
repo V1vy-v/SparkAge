@@ -22,6 +22,16 @@ namespace SparkAge.View.UI
 
         protected override void Init()
         {
+            // 字段没拖时按节点名自动找，省掉编辑器里的赋值步骤
+            if (btnResume == null) btnResume = FindButton("btnResume");
+            if (btnSave == null) btnSave = FindButton("btnSave");
+            if (btnReturn == null) btnReturn = FindButton("btnReturn");
+            if (txtStatus == null)
+            {
+                Transform node = FindDeep(transform, "txtStatus");
+                if (node != null) txtStatus = node.GetComponent<TMP_Text>();
+            }
+
             if (btnResume != null)
                 btnResume.onClick.AddListener(() => ResumeRequested?.Invoke());
 
@@ -32,6 +42,27 @@ namespace SparkAge.View.UI
                 btnReturn.onClick.AddListener(() => ReturnRequested?.Invoke());
 
             SetStatus("");
+        }
+
+        private Button FindButton(string name)
+        {
+            Transform node = FindDeep(transform, name);
+            return node != null ? node.GetComponent<Button>() : null;
+        }
+
+        private static Transform FindDeep(Transform root, string name)
+        {
+            if (root.name == name)
+                return root;
+
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindDeep(root.GetChild(i), name);
+                if (found != null)
+                    return found;
+            }
+
+            return null;
         }
 
         public void SetStatus(string text)
