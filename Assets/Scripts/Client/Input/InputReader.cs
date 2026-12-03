@@ -26,7 +26,7 @@ namespace SparkAge.Client.Controls
 
         /// <summary>本帧鼠标位移，量级对齐旧 Input.GetAxis("Mouse X/Y")</summary>
         public Vector2 PanDelta =>
-            Mouse.current != null ? Mouse.current.delta.ReadValue() * 0.1f : Vector2.zero;
+            Mouse.current != null ? Mouse.current.delta.ReadValue() * 0.08f : Vector2.zero;
 
         /// <summary>滚轮增量，量级对齐旧 Input.GetAxis("Mouse ScrollWheel")</summary>
         public float ScrollDelta =>
