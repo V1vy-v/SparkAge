@@ -21,6 +21,11 @@ namespace SparkAge.Controller
     {
         public GamePhase Phase { get; private set; } = GamePhase.PlayerTurn;
 
+        /// <summary>主机暂停：冻结输入、AI 与演出推进，但不影响网络</summary>
+        public bool IsPaused { get; private set; }
+
+        public void SetPaused(bool paused) => IsPaused = paused;
+
         /// <summary>已登记"本条指令会结束对局"，等演出播完再消费</summary>
         public bool PendingGameOver { get; private set; }
         /// <summary>已登记"本方已出局、转为观战"</summary>
@@ -75,6 +80,7 @@ namespace SparkAge.Controller
         public void Reset()
         {
             Phase = GamePhase.PlayerTurn;
+            IsPaused = false;
             PendingGameOver = false;
             PendingSpectator = false;
             PendingWinnerId = 0;

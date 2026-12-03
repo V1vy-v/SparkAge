@@ -13,7 +13,7 @@ namespace SparkAge.Core
     /// <summary>
     /// 游戏世界状态
     /// </summary>
-    public class GameState
+    public partial class GameState
     {
         StaticInfo staticInfo;
         UnitInfo GetUnitInfo(UnitType type) => staticInfo.UnitInfos[type];//单位配置访问器
@@ -38,6 +38,8 @@ namespace SparkAge.Core
         int nxtCityID = 0;//维护城市ID分配
         int turnNumber;//当前回合数
         public int TurnNumber => turnNumber;
+        /// <summary>本局地图种子（生成地图用，存档要记）</summary>
+        public int MapSeed { get; private set; }
         int currentPlayer;//当前可操作的玩家
         public int CurrentPlayer => currentPlayer;
 
@@ -93,6 +95,7 @@ namespace SparkAge.Core
             currentPlayer = 1;
             nxtUnitID = 0;
             nxtCityID = 0;
+            MapSeed = seed;
             IsGameOver = false;
             WinnerId = 0;
             //初始化玩家信息

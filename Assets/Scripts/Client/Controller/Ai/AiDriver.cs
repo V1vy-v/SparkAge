@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Controller.Network;
 using SparkAge.Core;
 using SparkAge.Core.Ai;
@@ -15,13 +15,15 @@ namespace SparkAge.Controller.Ai
         AiDecider decider;
         WaitForSeconds stepDelay;
         int maxStepsPerTurn;
+        System.Func<bool> isPaused;
         bool IsAi(int id) => gameInfo.GetPlayerInfo(id)?.IsAi == true;
 
-        public AiDriver(GameState state, GameInfo gameInfo, AiDecider decider, float stepDelay = 1f, int maxStepsPerTurn = 100)
+        public AiDriver(GameState state, GameInfo gameInfo, AiDecider decider, System.Func<bool> isPaused = null, float stepDelay = 1f, int maxStepsPerTurn = 100)
         {
             this.state = state;
             this.gameInfo = gameInfo;
             this.decider = decider;
+            this.isPaused = isPaused;
             this.stepDelay = new WaitForSeconds(stepDelay);
             this.maxStepsPerTurn = maxStepsPerTurn;
         }
@@ -42,6 +44,10 @@ namespace SparkAge.Controller.Ai
 
             while (state.CurrentPlayer == aiPlayerId && IsAi(aiPlayerId) && !state.IsGameOver)
             {
+                // 主机暂停时 AI 停手，恢复后继续
+                while (isPaused != null && isPaused())
+                    yield return null;
+
                 if (steps == 0)
                     decider.Reset(aiPlayerId);
 

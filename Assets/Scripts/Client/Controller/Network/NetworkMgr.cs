@@ -196,7 +196,9 @@ namespace SparkAge.Controller.Network
 
             NetworkClient.ReplaceHandler<TipMsg>(OnTipMsg);
             NetworkClient.ReplaceHandler<GameUpdateMsg>(OnGameUpdateMsg);
+            NetworkClient.ReplaceHandler<PauseMsg>(OnPauseMsg);
         }
+        void OnPauseMsg(PauseMsg msg) => networkInput?.ApplyPause(msg);
         //联机房间消息处理器
         void OnPlayerIdMsg(PlayerIdMsg msg)
         {
@@ -280,6 +282,17 @@ namespace SparkAge.Controller.Network
         #endregion
 
         #region 三、提供给UI的方法
+        /// <summary>主机请求暂停/继续：广播给所有人，并在本地补一次（主机收不到自己的广播）</summary>
+        public void RequestPause(bool paused)
+        {
+            if (!NetworkServer.active)
+                return;
+
+            var msg = new PauseMsg { IsPaused = paused };
+            NetworkServer.SendToAll(msg);
+            networkInput?.ApplyPause(msg);
+        }
+
         public void LeaveRoom()
         {
             if (mode == NetworkManagerMode.Host)

@@ -52,15 +52,11 @@ public static class DevBridge
 
     static DevBridge()
     {
-        // 域重载后静态字段会丢，但旧 socket 仍被进程持有，先干净地收掉
-        EditorApplication.delayCall += () =>
-        {
-            Initialize();
-            EditorApplication.update += Pump;
-        };
+        AssemblyReloadEvents.beforeAssemblyReload += StopForReload;
+        EditorApplication.quitting += StopForQuit;
 
-        AssemblyReloadEvents.beforeAssemblyReload += Stop;
-        EditorApplication.quitting += Stop;
+        Initialize();
+        EditorApplication.update += Pump;
     }
 
     private static void Initialize()
@@ -99,7 +95,29 @@ public static class DevBridge
         }
     }
 
-    private static void Stop()
+    /// <summary>域重载：只关监听，端点文件留着（新域会覆写），避免中间态没有端点</summary>
+    private static void StopForReload()
+    {
+        CloseListener();
+    }
+
+    /// <summary>编辑器退出：关监听并清掉端点文件</summary>
+    private static void StopForQuit()
+    {
+        CloseListener();
+
+        try
+        {
+            if (File.Exists(EndpointFile))
+                File.Delete(EndpointFile);
+        }
+        catch
+        {
+            // 忽略
+        }
+    }
+
+    private static void CloseListener()
     {
         try
         {
@@ -113,16 +131,6 @@ public static class DevBridge
         listener = null;
         acceptThread = null;
         initialized = false;
-
-        try
-        {
-            if (File.Exists(EndpointFile))
-                File.Delete(EndpointFile);
-        }
-        catch
-        {
-            // 忽略
-        }
     }
 
     //================ 网络 =================

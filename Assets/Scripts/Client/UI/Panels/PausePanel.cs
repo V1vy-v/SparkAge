@@ -1,0 +1,62 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace SparkAge.View.UI
+{
+    /// <summary>
+    /// 暂停面板：继续 / 保存 / 返回大厅。
+    /// 只负责界面与事件，真正的暂停与存档由 GameController 处理。
+    /// </summary>
+    public class PausePanel : BasePanel
+    {
+        [SerializeField] Button btnResume;
+        [SerializeField] Button btnSave;
+        [SerializeField] Button btnReturn;
+        [SerializeField] TMP_Text txtStatus;
+
+        public event Action ResumeRequested;
+        public event Action SaveRequested;
+        public event Action ReturnRequested;
+
+        protected override void Init()
+        {
+            if (btnResume != null)
+                btnResume.onClick.AddListener(() => ResumeRequested?.Invoke());
+
+            if (btnSave != null)
+                btnSave.onClick.AddListener(() => SaveRequested?.Invoke());
+
+            if (btnReturn != null)
+                btnReturn.onClick.AddListener(() => ReturnRequested?.Invoke());
+
+            SetStatus("");
+        }
+
+        public void SetStatus(string text)
+        {
+            if (txtStatus != null)
+                txtStatus.text = text;
+        }
+
+        /// <summary>非房主进入时禁用保存与继续，并说明原因</summary>
+        public void SetCanSave(bool canSave, string reason)
+        {
+            if (btnSave != null)
+                btnSave.interactable = canSave;
+
+            if (!canSave && !string.IsNullOrEmpty(reason))
+                SetStatus(reason);
+        }
+
+        /// <summary>主机能继续与保存；客户端只能等待</summary>
+        public void SetHostMode(bool isHost)
+        {
+            SetCanSave(isHost, "只有房主可以保存存档");
+
+            if (btnResume != null)
+                btnResume.interactable = isHost;
+        }
+    }
+}

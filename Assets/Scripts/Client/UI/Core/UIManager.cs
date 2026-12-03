@@ -49,18 +49,24 @@ namespace SparkAge.View.UI
                 Debug.LogError("UIManager: Canvas 下找不到 HealthBarRoot，血条不会显示");
         }
 
-        /// <summary>取面板并显示（不存在则创建）</summary>
+        /// <summary>取面板并显示（不存在则创建；预制体缺失时返回 null）</summary>
         public T ShowPanel<T>() where T : BasePanel
         {
             T panel = GetOrCreate<T>(out _);
+            if (panel == null)
+                return null;
+
             panel.ShowMe();
             return panel;
         }
 
-        /// <summary>取面板但不改变显示状态（不存在则创建并隐藏）</summary>
+        /// <summary>取面板但不改变显示状态（不存在则创建并隐藏；预制体缺失时返回 null）</summary>
         public T GetPanel<T>() where T : BasePanel
         {
             T panel = GetOrCreate<T>(out bool created);
+            if (panel == null)
+                return null;
+
             if (created)
                 panel.HideMe();
             return panel;
@@ -88,7 +94,15 @@ namespace SparkAge.View.UI
                 return (T)cached;
             }
 
-            GameObject obj = Object.Instantiate(Resources.Load<GameObject>("Prefabs/UI/" + panelName));
+            GameObject prefab = Resources.Load<GameObject>("Prefabs/UI/" + panelName);
+            if (prefab == null)
+            {
+                Debug.LogError($"UIManager: 缺少面板预制体 Prefabs/UI/{panelName}");
+                created = false;
+                return null;
+            }
+
+            GameObject obj = Object.Instantiate(prefab);
             obj.transform.SetParent(canvas, false);
 
             T panel = obj.GetComponent<T>();

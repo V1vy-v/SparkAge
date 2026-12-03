@@ -45,6 +45,9 @@ namespace SparkAge.Client.Controls
         /// <summary>2：造战士</summary>
         public bool BuildWarriorPressed => Pressed(Keyboard.current?.digit2Key);
 
+        /// <summary>Esc：暂停 / 继续（只有主机响应）</summary>
+        public bool PausePressed => Pressed(Keyboard.current?.escapeKey);
+
         private static bool Pressed(KeyControl key) => key != null && key.wasPressedThisFrame;
     }
 }

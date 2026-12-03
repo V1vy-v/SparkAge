@@ -44,6 +44,8 @@ namespace SparkAge.Controller
         public void InitClientWorldState(GameUpdateMsg msg);
         /// <summary>主机本地表现：自己执行的指令不会走网络回环</summary>
         public void PresentLocal(GameUpdateMsg msg);
+        /// <summary>暂停状态变化（主机广播 / 客户端接收）</summary>
+        public void ApplyPause(PauseMsg msg);
     }
     /// <summary>
     /// 游戏控制层：负责装配、输入与驱动；阶段与结算状态交给 <see cref="GameFlow"/>。
@@ -73,6 +75,11 @@ namespace SparkAge.Controller
         readonly GameFlow flow = new GameFlow();
         bool isAiTurn = false;
 
+        //暂停与存档
+        SaveService saveService;
+        PausePanel pausePanel;
+        bool pausePanelBound;
+
         int MyPlayerId => NetworkMgr.Instance.MyPlayerId;
         bool IsMyTurn => NetworkMgr.Instance.MyPlayerId == state.CurrentPlayer;
         bool IsMine(int own) => MyPlayerId == own;
@@ -88,6 +95,9 @@ namespace SparkAge.Controller
 
             // 新一局开始：换一条新的事件总线，上一局的订阅整体作废
             EventCenter.Reset();
+
+            // 存档目录：只在主机侧写入
+            saveService = new SaveService(System.IO.Path.Combine(Application.persistentDataPath, "Saves"));
 
             //配置装配
             BuildGameInfo();
@@ -109,6 +119,13 @@ namespace SparkAge.Controller
         }
         private void Update()
         {
+            // 暂停/继续：只有主机能发起
+            if (NetworkServer.active && flow.Phase != GamePhase.GameOver && input.PausePressed)
+                NetworkMgr.Instance.RequestPause(!flow.IsPaused);
+
+            if (flow.IsPaused)
+                return;
+
             switch (flow.Phase)
             {
                 case GamePhase.PlayerTurn:
@@ -155,7 +172,7 @@ namespace SparkAge.Controller
             server = new GameServer(state);
             server.StartMatch(NetworkMgr.Instance.MapSeed);
 
-            aiDriver = new AiDriver(state, gameInfo, new AiDecider(state));
+            aiDriver = new AiDriver(state, gameInfo, new AiDecider(state), () => flow.IsPaused);
 
             mapView = gameObject.AddComponent<MapView>();
             mapView.Init(state, hexSize);
@@ -475,6 +492,9 @@ namespace SparkAge.Controller
         /// <param name="order"></param>
         private void SubmitOrder(Command order)
         {
+            if (flow.IsPaused)
+                return;
+
             if (state.IsGameOver
                 || !state.IsPlayerAlive(MyPlayerId)
                 || flow.Phase == GamePhase.Spectator

@@ -83,6 +83,19 @@ namespace SparkAge.Protocol
     {
         public string Tip;
     }
+    //服务端->所有：暂停状态（只有主机能发起）
+    public struct PauseMsg : NetworkMessage
+    {
+        public bool IsPaused;
+    }
+    //服务端->所有：全量快照（读档 / 断线重连共用）
+    public struct SnapshotMsg : NetworkMessage
+    {
+        /// <summary>JSON 化的 GameSnapshot，避免 Protocol 直接依赖存档类的字段</summary>
+        public string Payload;
+        /// <summary>本条快照对应的最后指令序号，重连时据此续传</summary>
+        public int LastAppliedSeq;
+    }
     //服务端->所有
     public struct GameUpdateMsg : NetworkMessage
     {
