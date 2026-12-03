@@ -4,6 +4,7 @@ using SparkAge.Server;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -25,6 +26,7 @@ namespace SparkAge.View.UI
 
         private SaveService saveService;
         private SaveGameCell selected;
+        private GameSnapshot selectedSnapshot;
         private readonly List<SaveGameCell> cells = new List<SaveGameCell>();
         private GameObject cellPrefab;
 
@@ -62,11 +64,14 @@ namespace SparkAge.View.UI
         {
             ClearCells();
             selected = null;
+            selectedSnapshot = null;
 
             List<SaveSlotInfo> slots = saveService != null ? saveService.List() : new List<SaveSlotInfo>();
 
             if (txtInfo != null)
-                txtInfo.text = slots.Count == 0 ? "还没有存档" : $"共 {slots.Count} 个存档";
+                txtInfo.text = slots.Count == 0
+                    ? "还没有存档"
+                    : $"共 {slots.Count} / {SaveService.MaxSlots} 个存档\n选择一个存档查看详情";
 
             if (btnLoad != null)
                 btnLoad.interactable = false;
@@ -93,9 +98,67 @@ namespace SparkAge.View.UI
                 c.SetSelected(c == cell);
 
             selected = cell;
+            selectedSnapshot = null;
 
             if (btnLoad != null)
                 btnLoad.interactable = true;
+
+            if (cell == null || saveService == null)
+                return;
+
+            // 详情需要玩家与国家，只能把快照读出来（文件不大）
+            if (!saveService.TryLoad(cell.Slot.Slot, out GameSnapshot snapshot, out string error))
+            {
+                if (txtInfo != null)
+                    txtInfo.text = "读取失败：" + error;
+
+                return;
+            }
+
+            selectedSnapshot = snapshot;
+
+            if (txtInfo != null)
+                txtInfo.text = Describe(snapshot);
+        }
+
+        /// <summary>存档详情：时间、回合、地图、每个玩家用的国家</summary>
+        private static string Describe(GameSnapshot snapshot)
+        {
+            var builder = new System.Text.StringBuilder();
+
+            string time = DateTimeOffset
+                .FromUnixTimeSeconds(snapshot.SavedAtUnix)
+                .ToLocalTime()
+                .ToString("yyyy-MM-dd HH:mm");
+
+            builder.AppendLine($"保存时间：{time}");
+            builder.AppendLine($"地图：{snapshot.MapWidth} × {snapshot.MapHeight}    种子：{snapshot.MapSeed}");
+            builder.AppendLine($"回合：{snapshot.TurnNumber}    当前玩家：{snapshot.CurrentPlayer}");
+            builder.AppendLine($"单位：{snapshot.Units.Count}    城市：{snapshot.Cities.Count}");
+            builder.AppendLine("玩家：");
+
+            foreach (PlayerSnapshot player in snapshot.Players)
+            {
+                string character = LookupCharacterName(player.CharacterId);
+                string type = player.IsAi ? "AI" : "玩家";
+                string alive = player.IsAlive ? "" : "（已出局）";
+                builder.AppendLine($"  {player.Id}. {player.Name} — {character} [{type}]{alive}");
+            }
+
+            return builder.ToString().TrimEnd();
+        }
+
+        private static string LookupCharacterName(int characterId)
+        {
+            var staticInfo = SparkAge.Config.ConfigMgr.Instance?.StaticInfo;
+
+            if (staticInfo != null && staticInfo.CharacterInfos.TryGetValue(characterId, out var info) && info != null)
+                return string.IsNullOrEmpty(info.Name) ? $"角色{characterId}" : info.Name;
+
+            if (characterId == 0)
+                return "随机";
+
+            return $"角色{characterId}";
         }
 
         private void OnLoadClicked()
@@ -103,7 +166,9 @@ namespace SparkAge.View.UI
             if (selected == null || saveService == null)
                 return;
 
-            if (!saveService.TryLoad(selected.Slot.Slot, out GameSnapshot snapshot, out string error))
+            GameSnapshot snapshot = selectedSnapshot;
+
+            if (snapshot == null && !saveService.TryLoad(selected.Slot.Slot, out snapshot, out string error))
             {
                 if (txtInfo != null)
                     txtInfo.text = "读取失败：" + error;
