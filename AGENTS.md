@@ -21,7 +21,8 @@
 
 - Unity **2022.3.62f3**（LTS），C#
 - 渲染：URP（`com.unity.render-pipelines.universal` **14.0.12**）
-- 输入：**旧版 Input Manager**（`Input.GetKeyDown` / `GetMouseButton` / `GetAxis`），项目未安装 Input System
+- 输入：**Unity Input System 1.14.2**，Player Settings → Active Input Handling = **Both**
+  （保留旧系统给 UGUI 的 `StandaloneInputModule` 兜底；业务代码只认 `Client/Input/InputReader`，不直接调输入 API）
 - UI：UGUI + TextMeshPro **3.0.7**
 - 联机：**Mirror**（源码内嵌于 `Assets/Mirror`，非 Package Manager 安装）
 - 多开调试：**ParrelSync**（`Assets/ParrelSync`）
@@ -73,6 +74,7 @@ Assets/Scripts/Config                      只放 .cs 与 asmdef
 Assets/Scripts/Server
 Assets/Scripts/Client/
 ├── Controller/{Ai,Network}                流程、网络、AI 编排
+├── Input/                                 InputReader（唯一的输入入口）
 ├── Presentation/                           GamePresenter（Hint → 事件/UI）
 ├── Framework/{EventCenter,Hex}             事件中心、Hex 表现工具
 ├── View/{Camera,Map,Units,Cities}          世界表现，一个子系统一个目录
@@ -94,7 +96,7 @@ Assets/Scripts/Client/
 
 - ✅ M1（2026-11-29）：`Model/` → `Core/`、消息 → `Protocol/`、`Config` 独立程序集，`Core` 已与引擎/Mirror 隔离。
 - ✅ M2（2026-11-29）：`Orders` → `Core/Commands`（带 `MatchId/Turn/Seq`），`CommandMsg` 不携带 `PlayerId`，身份一律由服务端按连接反查；服务端做对局/回合/序号校验。
-- 🟡 M3（进行中）：`Core/Rules/BoardRules` 与 `CommandExecutor` / `GamePresenter` 已抽出；剩余两块——`GameController` 进一步拆成流程对象、`EventCenter` 从静态改为会话实例（这两块要一起做，都在同一批文件上）。
+- ✅ M3（2026-12-03）：规则在 `Core/Rules/BoardRules`、指令执行在 `Server/CommandExecutor`、表现翻译在 `Client/GamePresenter`；阶段与结算状态抽到 `Client/GameFlow`；`EventCenter.Reset()` 让事件总线按"一局"划分作用域。
 - 新代码一律写在目标分层；旧 MVC 代码只做 [TODO.md](TODO.md) 里的必要修补，不顺手加功能。
 
 ### 网络同步专项

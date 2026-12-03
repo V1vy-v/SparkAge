@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -7,12 +7,17 @@ using UnityEngine.Events;
 namespace SparkAge.Framework.EventCenter
 {
     /// <summary>
-    /// 单例事件中心：支持有餐和无参
+    /// 事件中心：支持有参和无参。作用域是"一局"——开局时 <see cref="Reset"/> 换一条新总线，
+    /// 上一局遗留的订阅随旧实例一起作废，不再依赖调用顺序去 Clear。
     /// </summary>
     public class EventCenter
     {
         private static EventCenter instance = new EventCenter();
         public static EventCenter Instance => instance;
+
+        /// <summary>开新一局前调用：换一条全新的事件总线</summary>
+        public static void Reset() => instance = new EventCenter();
+
         private EventCenter() { }
 
         // 存储无参事件

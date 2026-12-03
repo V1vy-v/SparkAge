@@ -1,5 +1,6 @@
 using Mirror;
 using SparkAge.Client;
+using SparkAge.Client.Controls;
 using SparkAge.Config;
 using SparkAge.Controller.Ai;
 using SparkAge.Controller.Network;
@@ -19,9 +20,7 @@ using SparkAge.View.UI;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using static SparkAge.Controller.GameController;
 using static SparkAge.Framework.EventCenter.EventDefine;
-using static SparkAge.Core.GameState;
 
 namespace SparkAge.Controller
 {
@@ -46,22 +45,16 @@ namespace SparkAge.Controller
         /// <summary>主机本地表现：自己执行的指令不会走网络回环</summary>
         public void PresentLocal(GameUpdateMsg msg);
     }
-    public enum GamePhase
-    {
-        PlayerTurn,     //等待玩家输入
-        OtherPhase,     //其他玩家操作中
-        Spectator,      //观战模式
-        WaitingServer,  //等待服务器消息
-        Animating,      //动画中
-        GameOver
-    }
     /// <summary>
-    /// 游戏控制层
+    /// 游戏控制层：负责装配、输入与驱动；阶段与结算状态交给 <see cref="GameFlow"/>。
     /// </summary>
     public partial class GameController : MonoBehaviour, IUIInput, INetworkInput
     {
         [SerializeField] float hexSize = 1f;                //单位大小
         [SerializeField] CameraController CameraController; //相机控制器
+
+        //输入统一走适配层，不再直接调用 Input / Input System
+        readonly InputReader input = new InputReader();
 
         //控制层引用
         AiDriver aiDriver;
@@ -77,13 +70,8 @@ namespace SparkAge.Controller
         CityView cityView;
 
         //控制器状态
-        GamePhase phase = GamePhase.PlayerTurn;
+        readonly GameFlow flow = new GameFlow();
         bool isAiTurn = false;
-
-        //游戏结束相关
-        bool pendingGameOver;
-        int pendingWinnerId;
-        bool pendingSpectator;
 
         int MyPlayerId => NetworkMgr.Instance.MyPlayerId;
         bool IsMyTurn => NetworkMgr.Instance.MyPlayerId == state.CurrentPlayer;
@@ -98,8 +86,8 @@ namespace SparkAge.Controller
             if (UI == null)
                 Debug.LogError("GameController: UIManager 未注入。请从 BeginScene 启动，或检查 Main 是否执行。");
 
-            // 新一局开始前清掉上一局残留的订阅，避免跨场景的重复监听/悬空引用
-            EventCenter.Instance.Clear();
+            // 新一局开始：换一条新的事件总线，上一局的订阅整体作废
+            EventCenter.Reset();
 
             //配置装配
             BuildGameInfo();
@@ -121,7 +109,7 @@ namespace SparkAge.Controller
         }
         private void Update()
         {
-            switch (phase)
+            switch (flow.Phase)
             {
                 case GamePhase.PlayerTurn:
                     HandlePlayerInput();
@@ -184,7 +172,7 @@ namespace SparkAge.Controller
                 UI,
                 () => IsMyTurn,
                 () => (curPlayerName, curCharacterName),
-                () => phase = GamePhase.Animating);
+                () => flow.EnterAnimating());
 
             UI?.WorldBars?.Init(state, unitView, cityView, Camera.main);
         }
@@ -213,7 +201,7 @@ namespace SparkAge.Controller
         {
             state.CreateInitialUnits();
 
-            phase = GamePhase.PlayerTurn;
+            flow.EnterPlayerTurn();
             UI.ShowPanel<HUD>().UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
 
             List<Unit> initUnits = new();
@@ -279,26 +267,21 @@ namespace SparkAge.Controller
             });
             EventCenter.Instance.AddListener<AttackCityCompletedEvent>(e =>
             {
-                if (pendingGameOver)
+                if (flow.TryConsumeGameOver(out int winnerId))
                 {
-                    pendingGameOver = false;
-                    pendingSpectator = false;
-
-                    phase = GamePhase.GameOver;
+                    flow.EnterGameOver();
 
                     UI.GetPanel<SelCityPanel>().HideMe();
                     UI.GetPanel<SelUnitPanel>().HideMe();
 
-                    UI.ShowPanel<GameOverPanel>().SetGameRes(pendingWinnerId == MyPlayerId);
+                    UI.ShowPanel<GameOverPanel>().SetGameRes(winnerId == MyPlayerId);
 
                     return;
                 }
 
-                if (pendingSpectator)
+                if (flow.TryConsumeSpectator())
                 {
-                    pendingSpectator = false;
-
-                    phase = GamePhase.Spectator;
+                    flow.EnterSpectator();
 
                     UI.GetPanel<SelCityPanel>().HideMe();
                     UI.GetPanel<SelUnitPanel>().HideMe();
@@ -344,7 +327,7 @@ namespace SparkAge.Controller
         public HexCoord? GetClickHex()
         {
             //能被射线检测即在地图内
-            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+            Ray ray = Camera.main.ScreenPointToRay(input.PointerPosition);
             Plane ground = new Plane(Vector3.up, Vector3.zero);
             if (ground.Raycast(ray, out float dist))
             {
@@ -363,28 +346,28 @@ namespace SparkAge.Controller
         private void HandlePlayerInput()
         {
             //输入锁定：动画锁定+UI锁定
-            if (phase == GamePhase.Animating || UI.IsPointerOverUI)
+            if (flow.Phase == GamePhase.Animating || UI.IsPointerOverUI)
                 return;
 
             //============= 键盘输入 ==============
             //回合结束
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (input.EndPhasePressed)
             {
                 SubmitOrder(new EndPhaseCommand(MyPlayerId));
             }
             //F键建城
-            if (Input.GetKeyDown(KeyCode.F) && selectedUnit != null && selectedUnit.Type == UnitType.Settler)
+            if (input.FoundCityPressed && selectedUnit != null && selectedUnit.Type == UnitType.Settler)
             {
                 SubmitOrder(new FoundCityCommand(MyPlayerId, selectedUnit.ID));
             }
             //1 2键造兵
             if (selectedCity != null)
             {
-                if (Input.GetKeyDown(KeyCode.Alpha1))
+                if (input.BuildSettlerPressed)
                 {
                     SubmitOrder(new BuildUnitCommand(MyPlayerId, selectedCity.ID, UnitType.Settler));
                 }
-                else if (Input.GetKeyDown(KeyCode.Alpha2))
+                else if (input.BuildWarriorPressed)
                 {
                     SubmitOrder(new BuildUnitCommand(MyPlayerId, selectedCity.ID, UnitType.Warrior));
                 }
@@ -392,7 +375,7 @@ namespace SparkAge.Controller
 
             //============= 鼠标输入 ==============
             //鼠标左键点击
-            if (Input.GetMouseButtonDown(0))
+            if (input.SelectPressed)
             {
                 //高亮
                 selectionView.HandleClick(GetClickHex());
@@ -414,7 +397,7 @@ namespace SparkAge.Controller
                     UI.HidePanel<SelCityPanel>();
             }
             //鼠标右键点击
-            if (Input.GetMouseButtonDown(1) && selectedUnit != null)
+            if (input.CommandPressed && selectedUnit != null)
             {
                 HexCoord? hex = GetClickHex();
                 if (hex != null)
@@ -437,34 +420,23 @@ namespace SparkAge.Controller
         {
             if (state.IsGameOver)
             {
-                phase = GamePhase.GameOver;
+                flow.EnterGameOver();
                 return;
             }
 
             if (!state.IsPlayerAlive(MyPlayerId))
             {
-                phase = GamePhase.Spectator;
+                flow.EnterSpectator();
                 return;
             }
 
             if (state.CurrentPlayer == MyPlayerId)
-                phase = GamePhase.PlayerTurn;
+                flow.EnterPlayerTurn();
             else
-                phase = GamePhase.OtherPhase;
+                flow.EnterOtherPhase();
         }
         private void SetPendingEndState(GameUpdateMsg msg)
-        {
-            if (msg.IsGameOver)
-            {
-                pendingGameOver = true;
-                pendingWinnerId = msg.WinnerId;
-                pendingSpectator = false;
-            }
-            else if (!state.IsPlayerAlive(MyPlayerId))
-            {
-                pendingSpectator = true;
-            }
-        }
+            => flow.SetPendingEnd(msg.IsGameOver, msg.WinnerId, !state.IsPlayerAlive(MyPlayerId));
 
         //================== Ai相关 ===================
         /// <summary>
@@ -500,13 +472,16 @@ namespace SparkAge.Controller
         /// <param name="order"></param>
         private void SubmitOrder(Command order)
         {
-            if (state.IsGameOver || !state.IsPlayerAlive(MyPlayerId) ||  phase == GamePhase.Spectator || phase == GamePhase.GameOver)
+            if (state.IsGameOver
+                || !state.IsPlayerAlive(MyPlayerId)
+                || flow.Phase == GamePhase.Spectator
+                || flow.Phase == GamePhase.GameOver)
             {
                 return;
             }
 
             if (!NetworkServer.active)
-                phase = GamePhase.WaitingServer;
+                flow.EnterWaiting();
 
             // 带上当前回合，服务端据此拒绝过期指令
             order.Turn = state.TurnNumber;

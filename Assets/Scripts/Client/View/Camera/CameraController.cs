@@ -1,3 +1,4 @@
+using SparkAge.Client.Controls;
 using SparkAge.Controller.Network;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
@@ -23,6 +24,8 @@ namespace SparkAge.View
         Vector3 center, topRight, bottomLeft;
         bool isBlocking = false;
 
+        readonly InputReader input = new InputReader();
+
         /// <summary>
         /// 摄像机位置初始化：地图中央
         /// </summary>
@@ -42,12 +45,12 @@ namespace SparkAge.View
             if (isBlocking) return;
 
             //中键滚轮缩放
-            float scroll = Input.GetAxis("Mouse ScrollWheel");
+            float scroll = input.ScrollDelta;
             if (scroll != 0)
                 PerspectiveZoom(scroll);
 
             //中键拖拽
-            if (Input.GetMouseButton(2))
+            if (input.PanHeld)
                 CameraMove();
         }
         private void OnDestroy()
@@ -72,7 +75,8 @@ namespace SparkAge.View
         private void CameraMove()
         {
             // 鼠标位移 → 世界平面位移（要乘相机朝向，否则旋转后方向错乱）
-            Vector3 delta = new Vector3(-Input.GetAxis("Mouse X"), 0, -Input.GetAxis("Mouse Y")) * distance * moveSpeed;
+            Vector2 pan = input.PanDelta;
+            Vector3 delta = new Vector3(-pan.x, 0, -pan.y) * distance * moveSpeed;
             //限制关注点移动范围
             float posX = Mathf.Clamp(target.x + delta.x, bottomLeft.x, topRight.x);
             float posY = Mathf.Clamp(target.z + delta.z, bottomLeft.z, topRight.z);

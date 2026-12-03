@@ -57,6 +57,8 @@
 
 ## 三、已完成
 
+- 2026-12-03：**输入系统迁移** —— 安装 `com.unity.inputsystem` 1.14.2，Active Input Handling 改为 Both；新增 `Client/Input/InputReader` 作为唯一输入入口，`GameController` 与 `CameraController` 不再直接调输入 API；`SparkAge.Client.asmdef` 增加 `Unity.InputSystem` 引用。
+- 2026-12-03：**阶段机与事件作用域** —— 阶段与结算状态抽到 `Client/GameFlow`（`GameController` 517 → 448 行）；`EventCenter` 增加静态 `Reset()`，开局换新总线，不再依赖 `Clear()` 的调用顺序。
 - 2026-12-02：**代码清理（A/B/C/D）** —— 删除 `OtherPlayerAlive`、`HexMeshFactory`、`HexSpriteFactory`、`CityCfg.Prefab`、`CharacterCfg.Prefab`；`GameSession` 并入 `GameInfo`；`FindSpawnPointsFirst` 去掉无效参数；`IsGameOver/WinnerId` 改只读属性；新增 `ConfigIds`；DTO 映射移到 `Protocol.DtoMapper`；`GameState/GameInfo` 加 id 字典索引；`BasePanel.EnsureInit` 修正面板初始化时机；槽位数组改用 `ConfigIds.MaxPlayers`；`AudioMgr` 与 `PlayerProfile` 改为注入。
 - 2026-11-30：**缺陷清单清零** —— 修 B-15（准备判定改为显式「人类槽位全部就绪」，AI 空位恒为已准备）、B-18（开局前 `EventCenter.Clear()`，血条层重开一局时清理残留对象）、B-22（删掉永不产生的 `WrongUnitID` / `WrongCityID` 枚举与文案分支）、B-17（`TEST.cs` 已移除）。至此 22 条缺陷全部处理完毕。
 - 2026-11-30：**缺陷修复 + 目录整理** —— 修 B-01（地块重复创建）、B-03（高亮池越界）、B-05（城市易主不换模型）、B-06（攻城不重算角色加成）、B-07（小地图除零）、B-08（配置/预制体缺失空引用）、B-11（友军格误入可移动高亮）、B-12（相机硬编码尺寸）、B-20（`RemoveCity` 空实现）；新增 `GameState.MarkDead` 统一死亡登记，修掉主机端 `FoundCity` 演出的 `NullReferenceException`。
