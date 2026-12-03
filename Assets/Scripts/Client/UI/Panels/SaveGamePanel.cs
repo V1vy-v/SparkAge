@@ -15,7 +15,7 @@ namespace SparkAge.View.UI
     /// </summary>
     public class SaveGamePanel : BasePanel
     {
-        private const string CellPrefabPath = "Prefabs/UI/SvaeGameCell";
+        private const string CellPrefabPath = "Prefabs/UI/SaveGameCell";
 
         [SerializeField] TMP_Text txtTitle;
         [SerializeField] TMP_Text txtInfo;

@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Client;
 using SparkAge.Client.Controls;
 using SparkAge.Config;
@@ -136,6 +136,9 @@ namespace SparkAge.Controller
         {
             unitView.SpawnAll();
             cityView.SpawnAll();
+
+            // 快照重建不走增量事件，血条要单独补一遍
+            UI?.WorldBars?.Rebuild();
 
             flow.EnterPlayerTurn();
             UI?.ShowPanel<HUD>()?.UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);

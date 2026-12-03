@@ -74,6 +74,21 @@ namespace SparkAge.View.UI.World
         }
 
         //================ 事件 =================
+        /// <summary>读档：世界是按快照直接重建的，没有增量事件，这里按当前状态补出全部血条</summary>
+        public void Rebuild()
+        {
+            RemoveAllHealthBar();
+
+            if (state == null)
+                return;
+
+            foreach (var unit in state.AllUnits)
+                GetOrCreateUnitBar(unit.ID);
+
+            foreach (var city in state.AllCities)
+                GetOrCreateCityBar(city.ID);
+        }
+
         private void OnInitialSettlers(InitialSettlers e)
         {
             foreach (var s in e.Settlers)
