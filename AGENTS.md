@@ -40,8 +40,12 @@
 - 构建：File > Build Settings → Windows x86_64 → 输出到 `Build/`
 - 编译检查（无需关闭编辑器）：
   `dotnet build SparkAge.Client.csproj -v q`（Unity 生成的 csproj，逐个构建 Core/Protocol/Config/Server/Client/Assembly-CSharp 即可，约 2 秒/个）
-- 完整校验（需要关闭编辑器，Unity 会锁工程）：
-  `Unity.exe -batchmode -quit -projectPath . -logFile Logs/compile.log`，然后 grep `error CS`
+- **实时驱动编辑器（推荐，编辑器开着也能用）**：`Assets/Editor/DevBridge.cs` 在编辑器进程内监听回环端口
+  - 连接信息在 `Library/DevBridge/endpoint.txt`（port + 本次会话 token，Library 不进版本库）
+  - 协议：发一行 `token|命令`，收一行 `OK ...` / `ERR ...`
+  - 命令：`ping`、`errors`（取走并清空错误缓冲）、`refresh`（AssetDatabase 刷新）、`tests [过滤名]`（跑 EditMode 测试）、`menuitem <菜单路径>`
+  - 只在编辑器里编译（`#if UNITY_EDITOR` + `Assets/Editor`），不会进构建产物
+- 兜底（编辑器不想开时）：`Unity.exe -batchmode -quit -projectPath . -logFile Logs/compile.log`，需要先关编辑器
 
 > 我（AI）无法替你点 Play，也无法看画面。需要验证运行结果时，请给出日志或截图；我也可以读 `Logs/Player.log`。
 
