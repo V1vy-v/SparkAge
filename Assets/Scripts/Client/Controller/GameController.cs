@@ -1,4 +1,4 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Client;
 using SparkAge.Client.Controls;
 using SparkAge.Config;
@@ -14,6 +14,7 @@ using SparkAge.Core.Hex;
 using SparkAge.Core.Commands;
 using SparkAge.Server;
 using SparkAge.Core.Players;
+using SparkAge.Core.Save;
 using SparkAge.Core.Units;
 using SparkAge.View;
 using SparkAge.View.UI;
@@ -113,9 +114,31 @@ namespace SparkAge.Controller
         {
             InitView();
             AddEventListener();
+
             if (NetworkServer.active)
-                InitHostWorldState();
+            {
+                if (NetworkMgr.Instance.IsLoadingSave)
+                    ResumeFromSnapshot();
+                else
+                    InitHostWorldState();
+            }
+            else if (NetworkMgr.Instance.IsLoadingSave)
+            {
+                // 客户端：世界已在 Awake 里按快照重建，这里只补表现
+                ResumeFromSnapshot();
+            }
+
             NetworkMgr.Instance.SendGameReady();
+        }
+
+        /// <summary>读档开局：世界已经是快照里的样子，只为现有单位/城市补出表现</summary>
+        private void ResumeFromSnapshot()
+        {
+            unitView.SpawnAll();
+            cityView.SpawnAll();
+
+            flow.EnterPlayerTurn();
+            UI?.ShowPanel<HUD>()?.UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
         }
         private void Update()
         {
@@ -166,11 +189,27 @@ namespace SparkAge.Controller
         private void BuildModelAndView()
         {
             state = new GameState(gameInfo, ConfigMgr.Instance.StaticInfo);
-            state.Init(NetworkMgr.Instance.MapSeed);
+
+            // 读档房间：世界来自快照，不再生成新地图
+            GameSnapshot snapshot = NetworkMgr.Instance.TakePendingSnapshot();
+            if (snapshot != null)
+            {
+                string error = state.Restore(snapshot);
+
+                if (error != null)
+                {
+                    Debug.LogError("读档失败，退回新开局：" + error);
+                    state.Init(NetworkMgr.Instance.MapSeed);
+                }
+            }
+            else
+            {
+                state.Init(NetworkMgr.Instance.MapSeed);
+            }
 
             // 权威侧统一入口：状态 + 执行器 + 指令路由
             server = new GameServer(state);
-            server.StartMatch(NetworkMgr.Instance.MapSeed);
+            server.StartMatch(state.MapSeed);
 
             aiDriver = new AiDriver(state, gameInfo, new AiDecider(state), () => flow.IsPaused);
 

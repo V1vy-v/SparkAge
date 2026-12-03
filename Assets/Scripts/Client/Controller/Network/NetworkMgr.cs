@@ -1,12 +1,15 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Config;
 using SparkAge.Core;
 using SparkAge.Core.Commands;
+using SparkAge.Core.Save;
+using Newtonsoft.Json;
 using SparkAge.Server;
 using SparkAge.Protocol;
 using SparkAge.View.UI;
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using static SparkAge.Controller.GameController;
 
@@ -38,6 +41,11 @@ namespace SparkAge.Controller.Network
         //权威侧：由 GameController 创建后注入，指令路由与执行都在它里面
         GameServer gameServer;
         public void SetGameServer(GameServer server) => gameServer = server;
+
+        //读档房间：整局快照由主机持有，开局时随 StartGameMsg 下发
+        GameSnapshot pendingSnapshot;
+        public bool IsLoadingSave => pendingSnapshot != null;
+        public GameSnapshot TakePendingSnapshot() => pendingSnapshot;
 
         //指令序号：客户端本地自增
         int localSeq;
@@ -101,6 +109,21 @@ namespace SparkAge.Controller.Network
             // 开局条件：所有"人类"槽位都点了准备；AI 槽位恒为已准备，不参与等待
             if (registry.AllHumansReady())
             {
+                if (IsLoadingSave)
+                {
+                    // 读档：角色与地图都按存档来，不再随机
+                    NetworkServer.SendToAll(new StartGameMsg
+                    {
+                        AllReady = true,
+                        Slots = registry.Slots,
+                        MapId = mapId,
+                        MapSeed = mapSeed,
+                        SnapshotJson = JsonConvert.SerializeObject(pendingSnapshot)
+                    });
+
+                    return;
+                }
+
                 //此处将随机选择转化成确定选择
                 ResolveRandomCharacters();
                 ResolveRandomMapSeed();
@@ -122,6 +145,10 @@ namespace SparkAge.Controller.Network
         //游戏局内消息处理器
         void OnGameReadyMsg(NetworkConnectionToClient conn, GameReadyMsg msg)
         {
+            // 读档房间：客户端已经按快照重建世界，不需要初始增量
+            if (IsLoadingSave)
+                return;
+
             conn.Send(gameInitMsg);
         }
         void OnCommandMsg(NetworkConnectionToClient conn, CommandMsg msg)
@@ -225,6 +252,21 @@ namespace SparkAge.Controller.Network
             registry.ApplyState(msg.Slots);
             mapId = msg.MapId;
             mapSeed = msg.MapSeed;
+
+            // 读档房间：整局快照随开局消息下发，客户端据此重建
+            pendingSnapshot = null;
+            if (!string.IsNullOrEmpty(msg.SnapshotJson))
+            {
+                try
+                {
+                    pendingSnapshot = JsonConvert.DeserializeObject<GameSnapshot>(msg.SnapshotJson);
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("解析读档快照失败：" + e.Message);
+                }
+            }
+
             //隐藏UI
             UI.HidePanel<RoomPanel>();
             UI.HidePanel<BeginPanel>();
@@ -282,6 +324,24 @@ namespace SparkAge.Controller.Network
         #endregion
 
         #region 三、提供给UI的方法
+        /// <summary>用存档开一局：主机加载快照，槽位按存档填好并锁定，等待人类玩家加入后一起准备</summary>
+        public void HostWithSave(GameSnapshot snapshot)
+        {
+            if (snapshot == null)
+            {
+                Debug.LogError("HostWithSave: 快照为空");
+                return;
+            }
+
+            pendingSnapshot = snapshot;
+            mapSeed = snapshot.MapSeed;
+            mapId = snapshot.MatchId;
+
+            // 先进房间（槽位已锁），再开主机；玩家加入时按存档身份坐进槽位
+            registry.LoadFromSnapshot(snapshot.Players);
+            StartHost();
+        }
+
         /// <summary>主机请求暂停/继续：广播给所有人，并在本地补一次（主机收不到自己的广播）</summary>
         public void RequestPause(bool paused)
         {
@@ -346,6 +406,7 @@ namespace SparkAge.Controller.Network
                 StopClient();
 
             localSeq = 0;
+            pendingSnapshot = null;
             gameServer?.Reset();
 
             registry.Reset();

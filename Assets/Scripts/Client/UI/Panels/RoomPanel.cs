@@ -1,4 +1,4 @@
-﻿using SparkAge.Config;
+using SparkAge.Config;
 using SparkAge.Controller.Network;
 using SparkAge.Protocol;
 using System.Collections.Generic;
@@ -56,6 +56,11 @@ namespace SparkAge.View.UI
                 txtNames[i].SetText(slots[i].Name);
                 dropSelCharacters[i].SetValueWithoutNotify(slots[i].CharacterId);
                 dropSelCharacters[i].RefreshShownValue();
+
+                // 读档房间：角色由存档锁定，只有自己的槽位且未锁定时才能改
+                dropSelCharacters[i].interactable =
+                    !slots[i].Locked && slots[i].PlayerId == NetworkMgr.Instance.MyPlayerId;
+
                 imgReadys[i].color = slots[i].Ready ? Color.green : Color.red;
             }
         }

@@ -1,4 +1,4 @@
-﻿using SparkAge.Config;
+using SparkAge.Config;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
 using SparkAge.Core;
@@ -53,6 +53,13 @@ namespace SparkAge.View
         {
             foreach (var s in e.Settlers)
                 BuildUnit(s);
+        }
+
+        /// <summary>读档：把状态里已存在的单位一次性补出表现</summary>
+        public void SpawnAll()
+        {
+            foreach (var unit in state.AllUnits)
+                BuildUnit(unit);
         }
         public void OnBuildUnit(BuildUnitEvent e)
         {

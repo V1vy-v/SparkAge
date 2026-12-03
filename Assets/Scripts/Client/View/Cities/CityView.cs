@@ -1,4 +1,4 @@
-﻿using SparkAge.Framework.EventCenter;
+using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
 using SparkAge.Core;
 using SparkAge.Core.Cities;
@@ -48,6 +48,13 @@ namespace SparkAge.View
         public void OnBuildCity(BuildCityEvent e)
         {
             BuildCity(e.City);
+        }
+
+        /// <summary>读档：把状态里已存在的城市一次性补出表现</summary>
+        public void SpawnAll()
+        {
+            foreach (var city in state.AllCities)
+                BuildCity(city);
         }
         public void OnUpdateCity(UpdateCityEvent e)
         {

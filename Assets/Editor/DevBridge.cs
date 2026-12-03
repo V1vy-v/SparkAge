@@ -40,6 +40,13 @@ public static class DevBridge
     private static readonly List<string> errors = new List<string>();
     private static readonly object errorLock = new object();
 
+    // 主线程状态缓存：ping 直接读缓存，避免主线程忙（编译/Domain Reload）时把客户端堵住
+    private static volatile bool cachedCompiling;
+    private static volatile bool cachedPlaying;
+    private static string cachedVersion = "";
+    private static int pumpTicks;
+    private static int acceptedCount;
+
     private static TaskCompletionSource<string> pendingTest;
     private static TestCallbacks testCallbacks;
 
@@ -54,9 +61,18 @@ public static class DevBridge
     {
         AssemblyReloadEvents.beforeAssemblyReload += StopForReload;
         EditorApplication.quitting += StopForQuit;
+    }
 
+    /// <summary>主线程启动点：用 InitializeOnLoadMethod 保证 update 订阅确实挂上</summary>
+    [InitializeOnLoadMethod]
+    private static void Boot()
+    {
         Initialize();
+
+        EditorApplication.update -= Pump;
         EditorApplication.update += Pump;
+
+        Debug.Log("[DevBridge] main-thread pump registered");
     }
 
     private static void Initialize()
@@ -208,6 +224,18 @@ public static class DevBridge
             return "ERR empty command";
 
         string[] parts = body.Split(' ');
+
+        // ping 不进队列：主线程卡住时也要能探活
+        if (string.Equals(parts[0], "ping", StringComparison.OrdinalIgnoreCase))
+        {
+            string version = cachedVersion.Length > 0 ? cachedVersion : Application.unityVersion;
+            return $"OK unity={version} compiling={cachedCompiling} playing={cachedPlaying}";
+        }
+
+        // stats 也不进队列：用来判断主线程泵是否在跑
+        if (string.Equals(parts[0], "stats", StringComparison.OrdinalIgnoreCase))
+            return $"OK pumpTicks={pumpTicks} queued={queue.Count} accepted={acceptedCount} errors={errors.Count}";
+
         var request = new Request
         {
             Command = parts[0].ToLowerInvariant(),
@@ -218,12 +246,19 @@ public static class DevBridge
         queue.Enqueue(request);
 
         // 测试是异步命令，给更长的等待时间
-        bool finished = request.Completion.Task.Wait(TimeSpan.FromSeconds(300));
+        bool isTest = request.Command == "tests";
+        bool finished = request.Completion.Task.Wait(TimeSpan.FromSeconds(isTest ? 300 : 60));
         return finished ? request.Completion.Task.Result : "ERR timeout";
     }
 
     private static void Pump()
     {
+        pumpTicks++;
+        cachedCompiling = EditorApplication.isCompiling;
+        cachedPlaying = EditorApplication.isPlaying;
+        if (cachedVersion.Length == 0)
+            cachedVersion = Application.unityVersion;
+
         while (queue.TryDequeue(out Request request))
         {
             try

@@ -16,7 +16,15 @@ namespace SparkAge.Protocol
     //服务端->所有
     public struct RoomStateMsg : NetworkMessage { public SlotData[] slots; }
     public struct GameMapMsg : NetworkMessage { public int mapId; }
-    public struct StartGameMsg : NetworkMessage { public bool AllReady; public SlotData[] Slots; public int MapId; public int MapSeed; }
+    public struct StartGameMsg : NetworkMessage
+    {
+        public bool AllReady;
+        public SlotData[] Slots;
+        public int MapId;
+        public int MapSeed;
+        /// <summary>读档房间：整局存档快照（JSON）；新开局时为空</summary>
+        public string SnapshotJson;
+    }
     public struct SlotData
     {
         public int PlayerId;
@@ -24,6 +32,8 @@ namespace SparkAge.Protocol
         public int CharacterId;
         public bool Ready;
         public bool isAI;
+        /// <summary>读档房间：槽位信息来自存档，玩家不能改名/改角色</summary>
+        public bool Locked;
         //为人类玩家分配
         public void Assign(string name)
         {
@@ -31,6 +41,7 @@ namespace SparkAge.Protocol
             CharacterId = 0;
             Ready = false;
             isAI = false;
+            Locked = false;
         }
         //重置槽位为空位：空位由 AI 接管，视为已准备
         public void Reset()
@@ -39,6 +50,7 @@ namespace SparkAge.Protocol
             CharacterId = 0;
             Ready = true;
             isAI = true;
+            Locked = false;
         }
     }
     #endregion

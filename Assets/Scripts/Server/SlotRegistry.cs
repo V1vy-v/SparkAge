@@ -1,5 +1,8 @@
 using SparkAge.Core;
+using SparkAge.Core.Save;
 using SparkAge.Protocol;
+using System;
+using System.Collections.Generic;
 
 namespace SparkAge.Server
 {
@@ -62,20 +65,65 @@ namespace SparkAge.Server
             return -1;
         }
 
-        /// <summary>占用一个空槽位（新玩家加入）</summary>
+        /// <summary>占用一个空槽位（新玩家加入）。读档房间里保留存档中的名字与角色，只绑定连接。</summary>
         public bool TryAssign(int connectionId, string name, out SlotData slot)
         {
             slot = default;
 
-            int idx = 0;
-            while (idx < slots.Length && slotConns[idx] >= 0) idx++;
-            if (idx >= slots.Length)
+            int idx = FirstFreeHumanSlot();
+            if (idx < 0)
                 return false;
 
-            slots[idx].Assign(name);
-            slotConns[idx] = connectionId;
+            if (slots[idx].Locked)
+            {
+                // 读档房间：身份来自存档，玩家只负责"坐进来"
+                slotConns[idx] = connectionId;
+                slots[idx].Ready = false;
+            }
+            else
+            {
+                slots[idx].Assign(name);
+                slotConns[idx] = connectionId;
+            }
+
             slot = slots[idx];
             return true;
+        }
+
+        /// <summary>第一个既不是 AI、也没有连接占用的槽位</summary>
+        public int FirstFreeHumanSlot()
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (!slots[i].isAI && slotConns[i] < 0)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>用存档里的玩家表初始化槽位（读档房间）：信息锁定，人类需要重新准备</summary>
+        public void LoadFromSnapshot(IReadOnlyList<PlayerSnapshot> players)
+        {
+            Reset();
+
+            if (players == null)
+                return;
+
+            int count = Math.Min(players.Count, slots.Length);
+
+            for (int i = 0; i < count; i++)
+            {
+                var player = players[i];
+
+                slots[i].PlayerId = player.Id;
+                slots[i].Name = string.IsNullOrEmpty(player.Name) ? "AI" : player.Name;
+                slots[i].CharacterId = player.CharacterId;
+                slots[i].isAI = player.IsAi;
+                slots[i].Ready = player.IsAi;   // AI 恒就绪，人类等重新点准备
+                slots[i].Locked = true;
+                slotConns[i] = -1;
+            }
         }
 
         public bool TrySetReady(int connectionId, bool ready)
@@ -92,6 +140,10 @@ namespace SparkAge.Server
         {
             int idx = IndexOf(connectionId);
             if (idx < 0)
+                return false;
+
+            // 读档房间：角色来自存档，不允许改
+            if (slots[idx].Locked)
                 return false;
 
             slots[idx].CharacterId = characterId;
@@ -113,12 +165,18 @@ namespace SparkAge.Server
             return false;
         }
 
-        /// <summary>人类槽位是否全部就绪；AI 空位恒为已准备</summary>
+        /// <summary>人类槽位是否全部就绪（读档房间还要求所有人类都已加入）；AI 空位恒为已准备</summary>
         public bool AllHumansReady()
         {
-            foreach (var slot in slots)
+            for (int i = 0; i < slots.Length; i++)
             {
-                if (!slot.isAI && !slot.Ready)
+                if (slots[i].isAI)
+                    continue;
+
+                if (slotConns[i] < 0)
+                    return false;
+
+                if (!slots[i].Ready)
                     return false;
             }
 
