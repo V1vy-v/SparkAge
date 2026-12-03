@@ -114,6 +114,9 @@ namespace SparkAge.Controller
                 Destroy(NetworkMgr.Instance.gameObject);
             }
 
+            // 回大厅要换回大厅音乐，否则对局 BGM 会一直播
+            UI?.Audio?.SetBGM(Resources.Load<AudioClip>("Audio/BeginSceneMusic"));
+
             UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("BeginScene");
         }
     }
