@@ -1,4 +1,4 @@
-using SparkAge.Config;
+﻿using SparkAge.Config;
 using SparkAge.Framework.EventCenter;
 using SparkAge.Framework.Hex;
 using SparkAge.Core;
@@ -86,7 +86,7 @@ namespace SparkAge.View
         private GameObject BuildUnit(Unit unit)
         {
             UnitCfg cfg = null;
-            foreach(var unitCfg in ConfigMgr.Instance.unitCfgs)
+            foreach(var unitCfg in ConfigMgr.Instance.UnitCfgs)
                 if(unitCfg.Type == unit.Type)
                     cfg = unitCfg;
 

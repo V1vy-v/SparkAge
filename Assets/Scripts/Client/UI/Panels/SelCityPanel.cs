@@ -21,7 +21,7 @@ public class SelCityPanel : BasePanel
             HideMe();
         });
     }
-    public void InitBtnItems(List<UnitCfg> unitCfg)
+    public void InitBtnItems(IReadOnlyList<UnitCfg> unitCfg)
     {
         itemObj = Resources.Load<GameObject>("Prefabs/UI/btnItem");
         foreach (var cfg in unitCfg)

@@ -1,4 +1,4 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Config;
 using SparkAge.Core;
 using SparkAge.Core.Commands;
@@ -238,7 +238,7 @@ namespace SparkAge.Controller.Network
         {
             Queue<int> randomSlots = new();
             List<int> canSelCharacters = new();
-            foreach(var cfg in ConfigMgr.Instance.characterCfgs)
+            foreach(var cfg in ConfigMgr.Instance.CharacterCfgs)
             {
                 if(cfg.Id == 0) continue;
                 canSelCharacters.Add(cfg.Id);

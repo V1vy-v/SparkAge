@@ -1,4 +1,4 @@
-using SparkAge.Config;
+﻿using SparkAge.Config;
 using SparkAge.Controller.Network;
 using SparkAge.Protocol;
 using System.Collections.Generic;
@@ -62,7 +62,7 @@ namespace SparkAge.View.UI
         private void InitAllDropdowns()
         {
             List<string> characters = new();
-            foreach(var cfg in ConfigMgr.Instance.characterCfgs)
+            foreach(var cfg in ConfigMgr.Instance.CharacterCfgs)
             {
                 characters.Add(cfg.Name);
             }

@@ -337,23 +337,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fc946ff37b8f5e94d8c3424cdacf2193, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  characterCfgs:
-  - {fileID: 11400000, guid: dd8f45a998938d542aafe83460d6a566, type: 2}
-  - {fileID: 11400000, guid: f6646c5c296bd99428d303a0b17b8764, type: 2}
-  - {fileID: 11400000, guid: 52cd73b648a764345bcc1e35120497f6, type: 2}
-  - {fileID: 11400000, guid: 21ddd10af47abff45a662b34f8024e58, type: 2}
-  - {fileID: 11400000, guid: 02f236f221e06f44182ef48ab4c4287a, type: 2}
-  - {fileID: 11400000, guid: b69ad00901eca97468e2185b480c6300, type: 2}
-  - {fileID: 11400000, guid: fd7e93d2400ec5a4f8a4ed85a8f7da4b, type: 2}
-  - {fileID: 11400000, guid: 37707976116df0a4cb9bff4c831d961f, type: 2}
-  - {fileID: 11400000, guid: dd415f640b7348c4a8a0e6b4a1d45608, type: 2}
-  unitCfgs:
-  - {fileID: 11400000, guid: 4dfe45cf562d7ca4f816a8f959a04cf2, type: 2}
-  - {fileID: 11400000, guid: a362a0c55ab19384abea74d1ca053f4f, type: 2}
-  cityCfgs:
-  - {fileID: 11400000, guid: de903e6f91d7df0428c4ab60c3bf9257, type: 2}
-  mapCfg:
-  - {fileID: 11400000, guid: bef48636e93474048b28d62c97bf279b, type: 2}
+  config: {fileID: 11400000, guid: 9f3c2b1a7d5e4c6f8a0b1d2e3f4a5b6c, type: 2}
 --- !u!4 &1555202545
 Transform:
   m_ObjectHideFlags: 0

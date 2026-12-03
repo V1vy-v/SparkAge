@@ -1,4 +1,4 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Client;
 using SparkAge.Client.Controls;
 using SparkAge.Config;
@@ -191,7 +191,7 @@ namespace SparkAge.Controller
             panel.InitMyInfo(gameInfo.GetPlayerInfo(MyPlayerId));
 
             //初始化城市UI
-            UI.GetPanel<SelCityPanel>().InitBtnItems(ConfigMgr.Instance.unitCfgs);
+            UI.GetPanel<SelCityPanel>().InitBtnItems(ConfigMgr.Instance.UnitCfgs);
 
             //初始化摄像机脚本
             (HexCoord, HexCoord, HexCoord) keyPos = state.GetMapKeyPos();
