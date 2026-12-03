@@ -1,0 +1,162 @@
+using SparkAge.Core;
+using SparkAge.Protocol;
+
+namespace SparkAge.Server
+{
+    /// <summary>
+    /// 房间槽位表：连接 ↔ 槽位 ↔ 玩家 id 的唯一映射。
+    /// 服务端只认这里的映射，客户端自称的身份一律不采信。
+    /// </summary>
+    public class SlotRegistry
+    {
+        private readonly int[] slotConns = new int[ConfigIds.MaxPlayers];
+        private readonly SlotData[] slots = new SlotData[ConfigIds.MaxPlayers];
+
+        public SlotData[] Slots => slots;
+
+        public SlotRegistry()
+        {
+            Reset();
+        }
+
+        /// <summary>清空整张表（新会话 / 退出房间）</summary>
+        public void Reset()
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i].PlayerId = i + 1;
+                slots[i].Reset();
+                slotConns[i] = -1;
+            }
+        }
+
+        /// <summary>客户端收到服务端下发的槽位表后整表覆盖</summary>
+        public void ApplyState(SlotData[] incoming)
+        {
+            if (incoming == null || incoming.Length != slots.Length)
+                return;
+
+            for (int i = 0; i < slots.Length; i++)
+                slots[i] = incoming[i];
+        }
+
+        /// <summary>连接 → 玩家 id；找不到返回 0</summary>
+        public int PlayerIdOf(int connectionId)
+        {
+            int idx = IndexOf(connectionId);
+            return idx < 0 ? 0 : slots[idx].PlayerId;
+        }
+
+        /// <summary>连接 → 槽位索引；找不到返回 -1</summary>
+        public int IndexOf(int connectionId)
+        {
+            if (connectionId < 0)
+                return -1;
+
+            for (int i = 0; i < slotConns.Length; i++)
+            {
+                if (slotConns[i] == connectionId)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>占用一个空槽位（新玩家加入）</summary>
+        public bool TryAssign(int connectionId, string name, out SlotData slot)
+        {
+            slot = default;
+
+            int idx = 0;
+            while (idx < slots.Length && slotConns[idx] >= 0) idx++;
+            if (idx >= slots.Length)
+                return false;
+
+            slots[idx].Assign(name);
+            slotConns[idx] = connectionId;
+            slot = slots[idx];
+            return true;
+        }
+
+        public bool TrySetReady(int connectionId, bool ready)
+        {
+            int idx = IndexOf(connectionId);
+            if (idx < 0)
+                return false;
+
+            slots[idx].Ready = ready;
+            return true;
+        }
+
+        public bool TrySetCharacter(int connectionId, int characterId)
+        {
+            int idx = IndexOf(connectionId);
+            if (idx < 0)
+                return false;
+
+            slots[idx].CharacterId = characterId;
+            return true;
+        }
+
+        /// <summary>该角色是否已被其他槽位选走（0 = 随机，不算占用）</summary>
+        public bool IsCharacterTaken(int characterId)
+        {
+            if (characterId == 0)
+                return false;
+
+            foreach (var slot in slots)
+            {
+                if (slot.CharacterId == characterId)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>人类槽位是否全部就绪；AI 空位恒为已准备</summary>
+        public bool AllHumansReady()
+        {
+            foreach (var slot in slots)
+            {
+                if (!slot.isAI && !slot.Ready)
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>把没选角色的槽位随机分配成不重复的角色</summary>
+        public void FillRandomCharacters(System.Random random, System.Collections.Generic.IReadOnlyList<int> selectableIds)
+        {
+            var available = new System.Collections.Generic.List<int>(selectableIds);
+
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i].CharacterId != 0)
+                    available.Remove(slots[i].CharacterId);
+            }
+
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i].CharacterId != 0 || available.Count == 0)
+                    continue;
+
+                int pick = random.Next(available.Count);
+                slots[i].CharacterId = available[pick];
+                available.RemoveAt(pick);
+            }
+        }
+
+        /// <summary>连接断开：释放它占用的槽位</summary>
+        public bool Release(int connectionId)
+        {
+            int idx = IndexOf(connectionId);
+            if (idx < 0)
+                return false;
+
+            slotConns[idx] = -1;
+            slots[idx].Reset();
+            return true;
+        }
+    }
+}

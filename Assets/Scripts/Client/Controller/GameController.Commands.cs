@@ -1,19 +1,22 @@
-﻿using SparkAge.Core.Commands;
+using SparkAge.Core.Commands;
 using SparkAge.Server;
 
 namespace SparkAge.Controller
 {
     /// <summary>
-    /// 指令入口：把提交上来的 Command 交给 <see cref="CommandExecutor"/> 执行，
+    /// 指令入口：把提交上来的 Command 交给权威侧 <see cref="GameServer"/> 执行，
     /// 这里只处理与流程相关的事（结算标记、唤醒 AI），不碰任何表现。
     /// </summary>
     public partial class GameController
     {
-        CommandExecutor executor;
+        GameServer server;
 
         public ExecuteResult ExecuteOrder(Command order)
         {
-            ExecuteResult result = executor.Execute(order);
+            if (server == null)
+                return ExecuteResult.Failure("服务端未就绪");
+
+            ExecuteResult result = server.Execute(order);
 
             if (result.Type == ExecuteResultType.GameUpdate)
             {

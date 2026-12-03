@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Client;
 using SparkAge.Client.Controls;
 using SparkAge.Config;
@@ -151,7 +151,9 @@ namespace SparkAge.Controller
             state = new GameState(gameInfo, ConfigMgr.Instance.StaticInfo);
             state.Init(NetworkMgr.Instance.MapSeed);
 
-            executor = new CommandExecutor(state);
+            // 权威侧统一入口：状态 + 执行器 + 指令路由
+            server = new GameServer(state);
+            server.StartMatch(NetworkMgr.Instance.MapSeed);
 
             aiDriver = new AiDriver(state, gameInfo, new AiDecider(state));
 
@@ -178,6 +180,7 @@ namespace SparkAge.Controller
         }
         private void RegisterRuntimeEndpoints()
         {
+            NetworkMgr.Instance.SetGameServer(server);
             NetworkMgr.Instance.SetNetworkInput(this);
             UI?.SetUIInput(this);
         }

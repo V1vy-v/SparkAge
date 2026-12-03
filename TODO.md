@@ -57,6 +57,7 @@
 
 ## 三、已完成
 
+- 2026-12-03：**服务端下沉** —— 新增 `Server/SlotRegistry`（连接↔槽位↔玩家 id）、`Server/CommandRouter`（对局与序号校验）、`Server/GameServer`（状态+执行器）；`NetworkMgr` 不再持有槽位表与去重表，指令校验全部走服务端组件，366 → 340 行。测试 9/9。
 - 2026-12-03：**配置索引收敛** —— 新增 `Config/GameConfig`（一个 SO 指向全部条目 + 装配前校验），`ConfigMgr` 从"场景挂 4 个列表"改为"场景挂 1 个资产引用"；新增 `ConfigTests` 3 个用例覆盖资产接线与校验，测试 9/9。
 - 2026-12-03：**输入系统迁移** —— 安装 `com.unity.inputsystem` 1.14.2，Active Input Handling 改为 Both；新增 `Client/Input/InputReader` 作为唯一输入入口，`GameController` 与 `CameraController` 不再直接调输入 API；`SparkAge.Client.asmdef` 增加 `Unity.InputSystem` 引用。
 - 2026-12-03：**阶段机与事件作用域** —— 阶段与结算状态抽到 `Client/GameFlow`（`GameController` 517 → 448 行）；`EventCenter` 增加静态 `Reset()`，开局换新总线，不再依赖 `Clear()` 的调用顺序。

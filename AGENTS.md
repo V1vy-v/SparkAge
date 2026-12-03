@@ -111,7 +111,7 @@ Assets/Scripts/Client/
 
 ## 当前代码现状（legacy，务必注意）
 
-- `Assets/Scripts` 已完成程序集拆分：`Core`（纯规则）、`Protocol`（消息 + WorldSync）、`Config`（SO 装配）、`Server`（`CommandExecutor`）、`Client`（Controller/View/UI/Framework/AudioMgr 全在这里）。
+- `Assets/Scripts` 已完成程序集拆分：`Core`（纯规则）、`Protocol`（消息 + WorldSync）、`Config`（SO 装配）、`Server`（`SlotRegistry` 槽位/身份映射、`CommandRouter` 对局与序号校验、`GameServer` 状态+执行器、`CommandExecutor`）、`Client`（连接/输入/表现/UI/AI 编排）。
 - `GameController` 现在只剩门面职责：流程与装配在 `GameController.cs`，指令入口在 `GameController.Commands.cs`（转发给 `Server.CommandExecutor`），网络消息入口在 `GameController.Presentation.cs`（转发给 `Client.GamePresenter`）。
 - 新的表现逻辑写进 `Assets/Scripts/Client/Presentation/GamePresenter.cs`；新的规则逻辑写进 `Assets/Scripts/Core/Rules/`。
 - **不要继续往 `GameController` 里加逻辑**，也不要在 `Core` 下新增 `MonoBehaviour` 或引用 UnityEngine；新规则进 `Core/Rules`，新表现进 Client。

@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Config;
 using SparkAge.Core;
 using SparkAge.Core.Commands;
@@ -21,10 +21,9 @@ namespace SparkAge.Controller.Network
         public event Action Disconnected;
         public event Action<string> ConnectFailed;
 
-        //房间界面内容
-        int[] slotConns = new int[ConfigIds.MaxPlayers];
-        SlotData[] slots = new SlotData[ConfigIds.MaxPlayers];
-        public SlotData[] Slots => slots;
+        //房间界面内容：槽位表与"连接 → 玩家"的映射由服务端组件维护
+        readonly SlotRegistry registry = new SlotRegistry();
+        public SlotData[] Slots => registry.Slots;
         int mapId;
         public int MapId => mapId;
         int mapSeed;
@@ -36,22 +35,12 @@ namespace SparkAge.Controller.Network
         public UIManager UI { get; private set; }
         public void SetUI(UIManager ui) => UI = ui;
 
-        //指令序号：本地自增用于去重，服务端记录每个玩家最后接受的序号
+        //权威侧：由 GameController 创建后注入，指令路由与执行都在它里面
+        GameServer gameServer;
+        public void SetGameServer(GameServer server) => gameServer = server;
+
+        //指令序号：客户端本地自增
         int localSeq;
-        readonly Dictionary<int, int> lastSeqByPlayer = new Dictionary<int, int>();
-
-        /// <summary>连接 → 槽位 → 玩家 Id；找不到返回 0（绝不直接索引，避免 -1 越界）</summary>
-        int PlayerIdOf(NetworkConnectionToClient conn)
-        {
-            if (conn == null)
-                return 0;
-
-            int idx = Array.FindIndex(slotConns, id => id == conn.connectionId);
-            if (idx < 0 || idx >= slots.Length)
-                return 0;
-
-            return slots[idx].PlayerId;
-        }
         //UI事件
         public event Action<SlotData[]> RoomUpdateEvent;
         //GameController接口
@@ -66,14 +55,7 @@ namespace SparkAge.Controller.Network
             base.Awake();
             Instance = this;
 
-            //初始化slots和slotConns
-            for (int i = 0; i < slots.Length; i++)
-            {
-                slots[i].PlayerId = i + 1;
-                slots[i].Reset();
-                slotConns[i] = -1;
-            }
-            //初始化map
+            //槽位表由 SlotRegistry 初始化，这里只负责地图
             mapId = 0;
         }
         public override void OnDestroy()
@@ -102,71 +84,35 @@ namespace SparkAge.Controller.Network
         //联机房间消息处理器
         void OnPlayerNameMsg(NetworkConnectionToClient conn, PlayerNameMsg msg)
         {
-            int idx = 0;
-            while (idx < slots.Length && slotConns[idx] >= 0) idx++;
-            if (idx >= slots.Length) return;
-            //分配槽位
-            slots[idx].Assign(msg.Name);
-            slotConns[idx] = conn.connectionId;
+            if (!registry.TryAssign(conn.connectionId, msg.Name, out SlotData slot))
+                return;
+
             //单发给客户端Id信息
-            conn.Send(new PlayerIdMsg { PlayerId = slots[idx].PlayerId });
+            conn.Send(new PlayerIdMsg { PlayerId = slot.PlayerId });
             //广播槽位信息
-            NetworkServer.SendToAll(new RoomStateMsg { slots = slots });
-        }
-        /// <summary>人类槽位是否全部就绪；空位由 AI 接管，恒为已准备</summary>
-        bool AllHumansReady()
-        {
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (!slots[i].isAI && !slots[i].Ready)
-                    return false;
-            }
-            return true;
+            NetworkServer.SendToAll(new RoomStateMsg { slots = registry.Slots });
         }
 
         void OnPlayerReadyMsg(NetworkConnectionToClient conn, PlayerReadyMsg msg)
         {
-            for (int i = 0; i < slotConns.Length; i++)
-            {
-                if (slotConns[i] == conn.connectionId)
-                {
-                    slots[i].Ready = msg.Ready;
-                    break;
-                }
-            }
-            NetworkServer.SendToAll(new RoomStateMsg { slots = slots });
+            registry.TrySetReady(conn.connectionId, msg.Ready);
+            NetworkServer.SendToAll(new RoomStateMsg { slots = registry.Slots });
 
             // 开局条件：所有"人类"槽位都点了准备；AI 槽位恒为已准备，不参与等待
-            if (AllHumansReady())
+            if (registry.AllHumansReady())
             {
                 //此处将随机选择转化成确定选择
                 ResolveRandomCharacters();
                 ResolveRandomMapSeed();
-                NetworkServer.SendToAll(new StartGameMsg { AllReady = true, Slots = slots, MapId = mapId, MapSeed = mapSeed });
+                NetworkServer.SendToAll(new StartGameMsg { AllReady = true, Slots = registry.Slots, MapId = mapId, MapSeed = mapSeed });
             }
         }
         void OnPlayerCharacterMsg(NetworkConnectionToClient conn, PlayerCharacterMsg msg)
         {
-            bool isLock = false;
-            for (int j = 0; j < slots.Length; j++)
-            {
-                if (slots[j].CharacterId == msg.CharacterId && msg.CharacterId != 0)
-                {
-                    isLock = true;
-                }
-            }
-            if (!isLock)
-            {
-                for (int i = 0; i < slotConns.Length; i++)
-                {
-                    if (slotConns[i] == conn.connectionId)
-                    {
-                        slots[i].CharacterId = msg.CharacterId;
-                        break;
-                    }
-                }
-            }
-            NetworkServer.SendToAll(new RoomStateMsg { slots = slots });
+            if (!registry.IsCharacterTaken(msg.CharacterId))
+                registry.TrySetCharacter(conn.connectionId, msg.CharacterId);
+
+            NetworkServer.SendToAll(new RoomStateMsg { slots = registry.Slots });
         }
         void OnSelMapMsg(NetworkConnectionToClient conn, SelMapMsg msg)
         {
@@ -180,30 +126,15 @@ namespace SparkAge.Controller.Network
         }
         void OnCommandMsg(NetworkConnectionToClient conn, CommandMsg msg)
         {
-            // 1) 身份只认连接：消息里没有 PlayerId，也绝不采信客户端自称
-            int playerId = PlayerIdOf(conn);
-            if (playerId == 0)
+            if (gameServer == null)
                 return;
 
-            // 2) 对局校验：来自另一局的包直接丢弃
-            if (msg.MatchId != 0 && msg.MatchId != mapSeed)
+            // 身份只认连接：消息里没有 PlayerId，也绝不采信客户端自称
+            int playerId = registry.PlayerIdOf(conn.connectionId);
+
+            // 对局校验 + 去重 + 还原命令，全部交给服务端路由
+            if (!gameServer.Router.TryAccept(playerId, msg, out Command command))
                 return;
-
-            // 3) 去重：同一玩家重复或过期的序号直接丢弃（幂等）
-            if (msg.Seq != 0)
-            {
-                if (lastSeqByPlayer.TryGetValue(playerId, out int last) && msg.Seq <= last)
-                    return;
-
-                lastSeqByPlayer[playerId] = msg.Seq;
-            }
-
-            Command command = ToCommand(msg, playerId);
-            if (command == null)
-                return;
-
-            command.MatchId = mapSeed;
-            command.Turn = msg.Turn;
 
             ExecuteAndBroadcast(command, conn);
         }
@@ -216,7 +147,7 @@ namespace SparkAge.Controller.Network
 
             // 网络来源以连接身份为准；AI 等进程内来源沿用调用方给定的身份
             if (requester != null)
-                order.PlayerId = PlayerIdOf(requester);
+                order.PlayerId = registry.PlayerIdOf(requester.connectionId);
 
             ExecuteResult result = networkInput.ExecuteOrder(order);
 
@@ -236,33 +167,21 @@ namespace SparkAge.Controller.Network
         }
         private void ResolveRandomCharacters()
         {
-            Queue<int> randomSlots = new();
-            List<int> canSelCharacters = new();
-            foreach(var cfg in ConfigMgr.Instance.CharacterCfgs)
+            List<int> selectable = new List<int>();
+            foreach (var cfg in ConfigMgr.Instance.CharacterCfgs)
             {
-                if(cfg.Id == 0) continue;
-                canSelCharacters.Add(cfg.Id);
+                if (cfg.Id != 0)
+                    selectable.Add(cfg.Id);
             }
 
-            for (int i = 0; i < slots.Length; i++) 
-            {
-                if (slots[i].CharacterId == 0)
-                    randomSlots.Enqueue(i);
-                else
-                    canSelCharacters.Remove(slots[i].CharacterId);
-            }
-
-            while (randomSlots.Count > 0)
-            {
-                int curSlotIdx = randomSlots.Dequeue();
-                int characterIdx = r.Next(canSelCharacters.Count);
-                slots[curSlotIdx].CharacterId = canSelCharacters[characterIdx];
-                canSelCharacters.RemoveAt(characterIdx);
-            }
+            registry.FillRandomCharacters(r, selectable);
         }
         private void ResolveRandomMapSeed()
         {
             mapSeed = r.Next(10000);
+
+            // 对局 id 用地图种子充当，服务端据此丢弃跨局指令
+            gameServer?.StartMatch(mapSeed);
         }
         #endregion
 
@@ -287,9 +206,9 @@ namespace SparkAge.Controller.Network
         }
         void OnRoomStateMsg(RoomStateMsg msg)
         {
-            slots = msg.slots;
+            registry.ApplyState(msg.slots);
             //更新房间UI状态
-            RoomUpdateEvent?.Invoke(msg.slots);
+            RoomUpdateEvent?.Invoke(registry.Slots);
         }
         void OnGameMapMsg(GameMapMsg msg)
         {
@@ -301,7 +220,7 @@ namespace SparkAge.Controller.Network
         {
             print("开始游戏");
             //存储来自服务端的槽位和地图数据
-            slots = msg.Slots;
+            registry.ApplyState(msg.Slots);
             mapId = msg.MapId;
             mapSeed = msg.MapSeed;
             //隐藏UI
@@ -336,16 +255,9 @@ namespace SparkAge.Controller.Network
         public override void OnServerDisconnect(NetworkConnectionToClient conn)
         {
             base.OnServerDisconnect(conn);
-            for (int i = 0; i < slotConns.Length; i++)
-            {
-                if (slotConns[i] == conn.connectionId)
-                { 
-                    slotConns[i] = -1;
-                    slots[i].Reset();
-                    break;
-                }
-            }
-            NetworkServer.SendToAll(new RoomStateMsg { slots = slots });
+
+            if (registry.Release(conn.connectionId))
+                NetworkServer.SendToAll(new RoomStateMsg { slots = registry.Slots });
         }
         //处理客户端侧连接逻辑
         public override void OnClientConnect()
@@ -395,8 +307,6 @@ namespace SparkAge.Controller.Network
         #region 四、Command翻译器+提供给GameController的方法
         CommandMsg ToMsg(Command command) => CommandSerializer.ToMsg(command);
 
-        Command ToCommand(CommandMsg msg, int playerId) => CommandSerializer.ToCommand(msg, playerId);
-
         public void SetGameInitMsg(GameUpdateMsg msg)
         {
             gameInitMsg = msg;
@@ -423,14 +333,9 @@ namespace SparkAge.Controller.Network
                 StopClient();
 
             localSeq = 0;
-            lastSeqByPlayer.Clear();
+            gameServer?.Reset();
 
-            for (int i = 0; i < slots.Length; i++)
-            {
-                slots[i].PlayerId = i + 1;
-                slots[i].Reset();
-                slotConns[i] = -1;
-            }
+            registry.Reset();
 
             myPlayerId = 0;
             mapId = 0;
