@@ -12,6 +12,15 @@ namespace SparkAge.Protocol
         public string Name;
         /// <summary>会话令牌：断线重连时用它找回原来的槽位</summary>
         public string Token;
+        /// <summary>客户端协议版本，服务端据此判断能否通信</summary>
+        public int ProtocolVersion;
+    }
+
+    /// <summary>服务端 -> 客户端：协议版本不兼容，连接会被断开</summary>
+    public struct ProtocolMismatchMsg : NetworkMessage
+    {
+        public int ServerVersion;
+        public string Message;
     }
     public struct PlayerReadyMsg : NetworkMessage { public bool Ready; }
     public struct PlayerCharacterMsg : NetworkMessage { public int CharacterId; }

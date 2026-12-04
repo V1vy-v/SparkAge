@@ -112,6 +112,21 @@ namespace SparkAge.Controller.Network
         //联机房间消息处理器
         void OnPlayerNameMsg(NetworkConnectionToClient conn, PlayerNameMsg msg)
         {
+            // 0) 协议版本：不一致就别往下走，否则后面的消息会静默解析错位
+            if (!ProtocolInfo.IsCompatible(msg.ProtocolVersion))
+            {
+                Debug.LogError($"[Protocol] 拒绝连接：客户端版本 {msg.ProtocolVersion}，服务端版本 {ProtocolInfo.Version}");
+
+                conn.Send(new ProtocolMismatchMsg
+                {
+                    ServerVersion = ProtocolInfo.Version,
+                    Message = ProtocolInfo.DescribeMismatch(msg.ProtocolVersion)
+                });
+
+                conn.Disconnect();
+                return;
+            }
+
             // 1) 重连：令牌能对上就回到原槽位，并把当前世界补给它
             if (registry.TryReconnect(msg.Token, conn.connectionId, out SlotData back))
             {
@@ -286,6 +301,20 @@ namespace SparkAge.Controller.Network
             NetworkClient.ReplaceHandler<GameUpdateMsg>(OnGameUpdateMsg);
             NetworkClient.ReplaceHandler<PauseMsg>(OnPauseMsg);
             NetworkClient.ReplaceHandler<SnapshotMsg>(OnSnapshotMsg);
+            NetworkClient.ReplaceHandler<ProtocolMismatchMsg>(OnProtocolMismatchMsg);
+        }
+
+        /// <summary>服务端说版本不匹配：提示并主动断开，且不再自动重连</summary>
+        void OnProtocolMismatchMsg(ProtocolMismatchMsg msg)
+        {
+            Debug.LogError("[Protocol] " + msg.Message);
+
+            // 避免继续挂着重连循环
+            userLeft = true;
+            networkInput?.ApplyTip(new TipMsg { Tip = msg.Message });
+            ConnectFailed?.Invoke(msg.Message);
+
+            StopClient();
         }
 
         /// <summary>重连 / 读档：整份世界快照，客户端整体重建</summary>
@@ -406,7 +435,12 @@ namespace SparkAge.Controller.Network
             // 新会话/重连都从这里开始，清掉"主动退出"标记
             userLeft = false;
 
-            NetworkClient.Send(new PlayerNameMsg() { Name = UI.Profile.NickName, Token = SessionToken });
+            NetworkClient.Send(new PlayerNameMsg()
+            {
+                Name = UI.Profile.NickName,
+                Token = SessionToken,
+                ProtocolVersion = ProtocolInfo.Version
+            });
             Connected?.Invoke();
         }
         //处理客户端侧断连逻辑

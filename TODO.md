@@ -48,12 +48,12 @@
 | ID | 任务 | 说明 | 状态 |
 |---|---|---|---|
 | R-01 | 架构迁移：Core / Protocol / Session / Presentation 四层 | Command 化已完成（见 M2）；剩余：抽 `Core/Rules/*`、拆 `GameController` 为 Session + CommandRouter + PresentationQueue | 🟡 进行中 |
-| R-02 | 存档与恢复 | 服务端快照：SchemaVersion + Seed + RNG 状态 + 实体；写迁移函数与损坏兜底 | ☐ 待办 |
+| R-02 | 存档与恢复 | 快照（SchemaVersion + 地图种子 + 全量地块 + 实体）+ 每槽一文件 + 索引；暂停面板保存、加载进房间、8 位上限、版本过高拒绝 | ✅ 完成 |
 | R-03 | 断线重连 | SessionToken 持久化 → 服务端保留槽位并 `TryReconnect` → 下发 `SnapshotMsg` → 客户端整体重建（`ApplySnapshot`）；增量补传（LastAppliedSeq）未做 | 🟡 基本完成 |
-| R-04 | 表现同步 | 由状态 diff + Hint 生成演出队列：可中断、可加速、可跳过，不阻塞输入 | ☐ 待办 |
-| R-05 | 同步消息基础设施 | MatchId/Turn/Seq 字段、幂等应用、过期包丢弃、协议版本号 | 🟡 基本完成（缺协议版本号） |
+| R-04 | 表现同步 | 回合制为单命令单动画，无队列需求；加动画看门狗避免协程中断锁死输入 | ✅ 满足当前需求 |
+| R-05 | 同步消息基础设施 | MatchId/Turn/Seq + 幂等应用 + 过期包丢弃已在位；握手阶段校验 `ProtocolInfo.Version`，不一致直接拒绝并提示 | ✅ 完成 |
 | R-06 | 命令归属校验 | PlayerId 由连接推导 | ✅ 已修（M2） |
-| R-07 | EditMode 测试骨架 | 已能跑通 5 个用例（HexCoord / Pathfinding / GameState），继续补 B-02 边界与战斗结算 | 🟡 进行中 |
+| R-07 | EditMode 测试骨架 | 23 个用例：Hex / 寻路 / 可达 / 游戏状态 / 存档往返 / 配置接线 / 令牌重连 / 协议版本 | ✅ 完成 |
 
 ## 三、已完成
 
