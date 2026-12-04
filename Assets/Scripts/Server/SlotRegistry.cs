@@ -13,6 +13,7 @@ namespace SparkAge.Server
     public class SlotRegistry
     {
         private readonly int[] slotConns = new int[ConfigIds.MaxPlayers];
+        private readonly string[] slotTokens = new string[ConfigIds.MaxPlayers];
         private readonly SlotData[] slots = new SlotData[ConfigIds.MaxPlayers];
 
         public SlotData[] Slots => slots;
@@ -30,6 +31,7 @@ namespace SparkAge.Server
                 slots[i].PlayerId = i + 1;
                 slots[i].Reset();
                 slotConns[i] = -1;
+                slotTokens[i] = null;
             }
         }
 
@@ -66,7 +68,7 @@ namespace SparkAge.Server
         }
 
         /// <summary>占用一个空槽位（新玩家加入）。读档房间里保留存档中的名字与角色，只绑定连接。</summary>
-        public bool TryAssign(int connectionId, string name, out SlotData slot)
+        public bool TryAssign(int connectionId, string name, string token, out SlotData slot)
         {
             slot = default;
 
@@ -86,9 +88,46 @@ namespace SparkAge.Server
                 slotConns[idx] = connectionId;
             }
 
+            slotTokens[idx] = token;
             slot = slots[idx];
             return true;
         }
+
+        /// <summary>断线：只解除连接占用，保留玩家身份与令牌，等它重连回来</summary>
+        public bool MarkDisconnected(int connectionId)
+        {
+            int idx = IndexOf(connectionId);
+            if (idx < 0)
+                return false;
+
+            slotConns[idx] = -1;
+            slots[idx].Ready = false;
+            return true;
+        }
+
+        /// <summary>重连：按令牌找回原来的槽位并重新绑定连接</summary>
+        public bool TryReconnect(string token, int connectionId, out SlotData slot)
+        {
+            slot = default;
+
+            if (string.IsNullOrEmpty(token))
+                return false;
+
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slotTokens[i] != token || slotConns[i] >= 0)
+                    continue;
+
+                slotConns[i] = connectionId;
+                slot = slots[i];
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>该连接是否已经占着某个槽位（防止重复分配）</summary>
+        public bool HasConnection(int connectionId) => IndexOf(connectionId) >= 0;
 
         /// <summary>
         /// 第一个能坐人的槽位：没被连接占用，且不是"存档里锁定的 AI"。
@@ -102,6 +141,10 @@ namespace SparkAge.Server
                     continue;
 
                 if (slots[i].Locked && slots[i].isAI)
+                    continue;
+
+                // 已经绑定过玩家（有令牌）的槽位留给它重连，不能被新人顶替
+                if (!string.IsNullOrEmpty(slotTokens[i]))
                     continue;
 
                 return i;
@@ -131,6 +174,7 @@ namespace SparkAge.Server
                 slots[i].Ready = player.IsAi;   // AI 恒就绪，人类等重新点准备
                 slots[i].Locked = true;
                 slotConns[i] = -1;
+                slotTokens[i] = null;
             }
         }
 
@@ -213,7 +257,7 @@ namespace SparkAge.Server
             }
         }
 
-        /// <summary>连接断开：释放它占用的槽位</summary>
+        /// <summary>连接断开且不再等待重连：彻底释放槽位</summary>
         public bool Release(int connectionId)
         {
             int idx = IndexOf(connectionId);
@@ -221,6 +265,7 @@ namespace SparkAge.Server
                 return false;
 
             slotConns[idx] = -1;
+            slotTokens[idx] = null;
             slots[idx].Reset();
             return true;
         }

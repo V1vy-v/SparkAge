@@ -40,12 +40,8 @@
 - 构建：File > Build Settings → Windows x86_64 → 输出到 `Build/`
 - 编译检查（无需关闭编辑器）：
   `dotnet build SparkAge.Client.csproj -v q`（Unity 生成的 csproj，逐个构建 Core/Protocol/Config/Server/Client/Assembly-CSharp 即可，约 2 秒/个）
-- **实时驱动编辑器（推荐，编辑器开着也能用）**：`Assets/Editor/DevBridge.cs` 在编辑器进程内监听回环端口
-  - 连接信息在 `Library/DevBridge/endpoint.txt`（port + 本次会话 token，Library 不进版本库）
-  - 协议：发一行 `token|命令`，收一行 `OK ...` / `ERR ...`
-  - 命令：`ping`、`errors`（取走并清空错误缓冲）、`refresh`（AssetDatabase 刷新）、`tests [过滤名]`（跑 EditMode 测试）、`menuitem <菜单路径>`
-  - 只在编辑器里编译（`#if UNITY_EDITOR` + `Assets/Editor`），不会进构建产物
-- 兜底（编辑器不想开时）：`Unity.exe -batchmode -quit -projectPath . -logFile Logs/compile.log`，需要先关编辑器
+- 完整校验（含 EditMode 测试，需要先关闭编辑器）：
+  `Unity.exe -batchmode -nographics -runTests -testPlatform EditMode -projectPath . -testResults Logs/tests.xml -logFile Logs/tests.log`
 
 > 我（AI）无法替你点 Play，也无法看画面。需要验证运行结果时，请给出日志或截图；我也可以读 `Logs/Player.log`。
 
@@ -108,7 +104,7 @@ Assets/Scripts/Client/
 
 - **服务端权威**：客户端发出去的是意图，不是状态。
 - 每条同步消息携带 `MatchId` / `Turn`（或 `ServerTick`）/ `Seq`；应用端**幂等**、可去重、可丢弃过期包。
-- **重连**：`SessionToken` → 服务端校验 → 下发全量快照 → 从客户端 `LastAppliedSeq` 起补增量；客户端收到快照即丢弃本地旧状态（不要做“合并”）。
+- **重连**：客户端持 `SessionToken`（PlayerPrefs 持久化）→ 重连时随 `PlayerNameMsg` 上报 → 服务端 `SlotRegistry.TryReconnect` 找回原槽位（掉线期间槽位保留，令牌为空才允许新人加入）→ 下发 `SnapshotMsg` 全量快照 → 客户端 `GameController.ApplySnapshot` 整体重建世界（清空视图再重建，不做合并）。增量补传（`LastAppliedSeq`）尚未实现。
 - **存档**：只在服务端写。快照包含 `SchemaVersion` + 地图 Seed + RNG 状态 + 全部实体；升级必须写迁移函数，不做隐式兼容。
 - **表现**：由「旧状态 → 新状态」的 diff 加显式 Hint 生成演出；演出进队列，可中断、可加速、可跳过，绝不阻塞输入与下一次同步。
 - **安全**：`PlayerId` 必须由网络连接绑定推导，**绝不信任消息里自称的 PlayerId**（当前代码此处有漏洞，见 TODO B-09）。

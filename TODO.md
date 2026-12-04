@@ -1,4 +1,4 @@
-# TODO — 星火纪元（SparkAge）
+﻿# TODO — 星火纪元（SparkAge）
 
 > 本文件是**缺陷与路线图**的唯一清单。规则见 [AGENTS.md](AGENTS.md)。
 > 约定：修完把 `状态` 改成 `✅ 已修 <commit>`；新增缺陷按 B-xx 顺延编号，不要复用旧号。
@@ -49,7 +49,7 @@
 |---|---|---|---|
 | R-01 | 架构迁移：Core / Protocol / Session / Presentation 四层 | Command 化已完成（见 M2）；剩余：抽 `Core/Rules/*`、拆 `GameController` 为 Session + CommandRouter + PresentationQueue | 🟡 进行中 |
 | R-02 | 存档与恢复 | 服务端快照：SchemaVersion + Seed + RNG 状态 + 实体；写迁移函数与损坏兜底 | ☐ 待办 |
-| R-03 | 断线重连 | SessionToken 鉴权 → 全量快照 → 按 LastAppliedSeq 补增量；客户端收快照即丢弃旧状态 | ☐ 待办 |
+| R-03 | 断线重连 | SessionToken 持久化 → 服务端保留槽位并 `TryReconnect` → 下发 `SnapshotMsg` → 客户端整体重建（`ApplySnapshot`）；增量补传（LastAppliedSeq）未做 | 🟡 基本完成 |
 | R-04 | 表现同步 | 由状态 diff + Hint 生成演出队列：可中断、可加速、可跳过，不阻塞输入 | ☐ 待办 |
 | R-05 | 同步消息基础设施 | MatchId/Turn/Seq 字段、幂等应用、过期包丢弃、协议版本号 | 🟡 基本完成（缺协议版本号） |
 | R-06 | 命令归属校验 | PlayerId 由连接推导 | ✅ 已修（M2） |

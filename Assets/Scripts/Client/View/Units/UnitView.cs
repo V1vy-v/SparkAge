@@ -55,11 +55,21 @@ namespace SparkAge.View
                 BuildUnit(s);
         }
 
-        /// <summary>读档：把状态里已存在的单位一次性补出表现</summary>
+        /// <summary>读档/重连：把状态里已存在的单位一次性补出表现</summary>
         public void SpawnAll()
         {
             foreach (var unit in state.AllUnits)
                 BuildUnit(unit);
+        }
+
+        /// <summary>重连/读档：清空所有单位表现，等待按新状态重建</summary>
+        public void ClearAll()
+        {
+            foreach (var pair in unitObjs)
+                if (pair.Value != null)
+                    Destroy(pair.Value);
+
+            unitObjs.Clear();
         }
         public void OnBuildUnit(BuildUnitEvent e)
         {

@@ -7,7 +7,12 @@ namespace SparkAge.Protocol
 {
     #region 一、联机房间消息
     //客户端->服务端
-    public struct PlayerNameMsg : NetworkMessage { public string Name; }
+    public struct PlayerNameMsg : NetworkMessage
+    {
+        public string Name;
+        /// <summary>会话令牌：断线重连时用它找回原来的槽位</summary>
+        public string Token;
+    }
     public struct PlayerReadyMsg : NetworkMessage { public bool Ready; }
     public struct PlayerCharacterMsg : NetworkMessage { public int CharacterId; }
     public struct SelMapMsg : NetworkMessage { public int mapId; }

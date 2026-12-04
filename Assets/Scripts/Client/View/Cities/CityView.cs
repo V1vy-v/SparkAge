@@ -144,6 +144,22 @@ namespace SparkAge.View
                 border.transform.position = HexLayout.HexToPixel(hex, hexSize, 0.25f);
             }
         }
+        /// <summary>重连/读档：清空所有城市表现，等待按新状态重建</summary>
+        public void ClearAll()
+        {
+            foreach (var pair in cityObjs)
+                if (pair.Value != null)
+                    Destroy(pair.Value);
+
+            foreach (var pair in cityBorderRoots)
+                if (pair.Value != null)
+                    Destroy(pair.Value);
+
+            cityObjs.Clear();
+            cityBorderRoots.Clear();
+            cityOwners.Clear();
+        }
+
         public void RemoveCity(City city)
         {
             int cityId = city.ID;

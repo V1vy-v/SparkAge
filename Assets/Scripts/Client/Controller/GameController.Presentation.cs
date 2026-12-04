@@ -1,5 +1,8 @@
 using SparkAge.Client;
+using SparkAge.Core.Save;
 using SparkAge.Protocol;
+using SparkAge.View.UI;
+using UnityEngine;
 
 namespace SparkAge.Controller
 {
@@ -34,6 +37,44 @@ namespace SparkAge.Controller
         public void PresentLocal(GameUpdateMsg msg)
         {
             presenter.Present(msg.Hint);
+        }
+
+        /// <summary>
+        /// 重连：服务端下发全量快照后，本地世界整体重建（不做合并）。
+        /// 视图是事件驱动建出来的，这里先清空再按状态重新铺一遍。
+        /// </summary>
+        public void ApplySnapshot(GameSnapshot snapshot)
+        {
+            if (snapshot == null)
+                return;
+
+            if (state == null)
+            {
+                // 还没进对局：留着，等 GameScene 加载时再恢复
+                Debug.Log("[Reconnect] 快照已缓存，等待进入对局");
+                return;
+            }
+
+            string error = state.Restore(snapshot);
+            if (error != null)
+            {
+                Debug.LogError("重连快照恢复失败：" + error);
+                return;
+            }
+
+            unitView.ClearAll();
+            cityView.ClearAll();
+            selectionView.ClearSelectionState();
+
+            unitView.SpawnAll();
+            cityView.SpawnAll();
+
+            UI?.WorldBars?.Rebuild();
+
+            RecoverPhase();
+            UI?.ShowPanel<HUD>()?.UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
+
+            Debug.Log($"[Reconnect] 世界已同步：回合 {state.TurnNumber}，单位 {state.AllUnits.Count}，城市 {state.AllCities.Count}");
         }
     }
 }

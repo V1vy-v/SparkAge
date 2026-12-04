@@ -163,6 +163,14 @@ namespace SparkAge.View
             //是否选中城市
             selectedCity = state.GetCityAt((HexCoord)clickHex);
         }
+        /// <summary>重连/读档：世界被整体重建，旧的选中引用全部作废</summary>
+        public void ClearSelectionState()
+        {
+            selectedUnit = null;
+            selectedCity = null;
+            ClearSelection();
+        }
+
         /// <summary>
         /// 控制地块高亮：移动高亮对象
         /// </summary>

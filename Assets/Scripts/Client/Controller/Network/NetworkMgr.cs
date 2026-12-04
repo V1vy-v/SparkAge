@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Config;
 using SparkAge.Core;
 using SparkAge.Core.Commands;
@@ -58,6 +58,18 @@ namespace SparkAge.Controller.Network
         bool isFirst = true;
         GameUpdateMsg gameInitMsg;
 
+        //================ 断线重连 =================
+        private const string SessionTokenKey = "SparkAge.SessionToken";
+        private const int MaxReconnectAttempts = 10;
+        private const float ReconnectInterval = 3f;
+
+        /// <summary>本机会话令牌：重连时用它找回原来的槽位（跨进程保留）</summary>
+        public string SessionToken { get; private set; }
+        /// <summary>是否已经开局（开局后断线要保留槽位等待重连）</summary>
+        public bool InMatch { get; private set; }
+        private bool userLeft;
+        private bool reconnecting;
+
         public override void Awake()
         {
             base.Awake();
@@ -65,6 +77,14 @@ namespace SparkAge.Controller.Network
 
             //槽位表由 SlotRegistry 初始化，这里只负责地图
             mapId = 0;
+
+            SessionToken = PlayerPrefs.GetString(SessionTokenKey, "");
+            if (string.IsNullOrEmpty(SessionToken))
+            {
+                SessionToken = System.Guid.NewGuid().ToString("N");
+                PlayerPrefs.SetString(SessionTokenKey, SessionToken);
+                PlayerPrefs.Save();
+            }
         }
         public override void OnDestroy()
         {
@@ -92,13 +112,54 @@ namespace SparkAge.Controller.Network
         //联机房间消息处理器
         void OnPlayerNameMsg(NetworkConnectionToClient conn, PlayerNameMsg msg)
         {
-            if (!registry.TryAssign(conn.connectionId, msg.Name, out SlotData slot))
+            // 1) 重连：令牌能对上就回到原槽位，并把当前世界补给它
+            if (registry.TryReconnect(msg.Token, conn.connectionId, out SlotData back))
+            {
+                Debug.Log($"[Reconnect] 玩家 {back.PlayerId}（{back.Name}）已重连");
+
+                conn.Send(new PlayerIdMsg { PlayerId = back.PlayerId });
+
+                if (InMatch)
+                    SendSnapshotTo(conn);
+
+                return;
+            }
+
+            // 2) 正常加入
+            // 对局已开始时不允许新玩家插进来（只有持令牌的老玩家能重连）
+            if (InMatch)
+            {
+                Debug.LogWarning("[Reconnect] 对局已开始，拒绝新连接加入");
+                conn.Disconnect();
+                return;
+            }
+
+            if (!registry.TryAssign(conn.connectionId, msg.Name, msg.Token, out SlotData slot))
                 return;
 
             //单发给客户端Id信息
             conn.Send(new PlayerIdMsg { PlayerId = slot.PlayerId });
             //广播槽位信息
             NetworkServer.SendToAll(new RoomStateMsg { slots = registry.Slots });
+        }
+
+        /// <summary>把当前世界的全量快照发给某个连接（读档 / 重连共用）</summary>
+        private void SendSnapshotTo(NetworkConnectionToClient conn)
+        {
+            if (gameServer == null)
+            {
+                Debug.LogError("[Reconnect] gameServer 为空，无法下发快照");
+                return;
+            }
+
+            GameSnapshot snapshot = gameServer.State.Capture();
+            snapshot.SavedAtUnix = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            conn.Send(new SnapshotMsg
+            {
+                Payload = JsonConvert.SerializeObject(snapshot),
+                LastAppliedSeq = 0
+            });
         }
 
         void OnPlayerReadyMsg(NetworkConnectionToClient conn, PlayerReadyMsg msg)
@@ -224,6 +285,25 @@ namespace SparkAge.Controller.Network
             NetworkClient.ReplaceHandler<TipMsg>(OnTipMsg);
             NetworkClient.ReplaceHandler<GameUpdateMsg>(OnGameUpdateMsg);
             NetworkClient.ReplaceHandler<PauseMsg>(OnPauseMsg);
+            NetworkClient.ReplaceHandler<SnapshotMsg>(OnSnapshotMsg);
+        }
+
+        /// <summary>重连 / 读档：整份世界快照，客户端整体重建</summary>
+        void OnSnapshotMsg(SnapshotMsg msg)
+        {
+            if (string.IsNullOrEmpty(msg.Payload))
+                return;
+
+            try
+            {
+                GameSnapshot snapshot = JsonConvert.DeserializeObject<GameSnapshot>(msg.Payload);
+                pendingSnapshot = snapshot;
+                networkInput?.ApplySnapshot(snapshot);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("解析重连快照失败：" + e.Message);
+            }
         }
         void OnPauseMsg(PauseMsg msg) => networkInput?.ApplyPause(msg);
         //联机房间消息处理器
@@ -252,6 +332,9 @@ namespace SparkAge.Controller.Network
             registry.ApplyState(msg.Slots);
             mapId = msg.MapId;
             mapSeed = msg.MapSeed;
+
+            // 进入对局：之后断线要保留槽位等待重连
+            InMatch = true;
 
             // 读档房间：整局快照随开局消息下发，客户端据此重建
             pendingSnapshot = null;
@@ -300,6 +383,13 @@ namespace SparkAge.Controller.Network
         {
             base.OnServerDisconnect(conn);
 
+            // 对局中：保留槽位与身份，等玩家带令牌重连回来
+            if (InMatch && registry.MarkDisconnected(conn.connectionId))
+            {
+                Debug.Log("[Reconnect] 有玩家掉线，槽位保留等待重连");
+                return;
+            }
+
             if (registry.Release(conn.connectionId))
                 NetworkServer.SendToAll(new RoomStateMsg { slots = registry.Slots });
         }
@@ -307,13 +397,56 @@ namespace SparkAge.Controller.Network
         public override void OnClientConnect()
         {
             base.OnClientConnect();
-            NetworkClient.Send(new PlayerNameMsg() { Name = UI.Profile.NickName });
+
+            // 新会话/重连都从这里开始，清掉"主动退出"标记
+            userLeft = false;
+
+            NetworkClient.Send(new PlayerNameMsg() { Name = UI.Profile.NickName, Token = SessionToken });
             Connected?.Invoke();
         }
         //处理客户端侧断连逻辑
         public override void OnClientDisconnect()
         {
             base.OnClientDisconnect();
+
+            // 对局中掉线：自动重连，不把玩家踢回大厅
+            if (!userLeft && InMatch)
+            {
+                if (!reconnecting)
+                    StartCoroutine(ReconnectRoutine());
+
+                return;
+            }
+
+            Disconnected?.Invoke();
+        }
+
+        /// <summary>对局中掉线的自动重连：每 3 秒试一次，最多 10 次</summary>
+        private System.Collections.IEnumerator ReconnectRoutine()
+        {
+            reconnecting = true;
+
+            for (int attempt = 1; attempt <= MaxReconnectAttempts; attempt++)
+            {
+                networkInput?.ApplyTip(new TipMsg { Tip = $"连接断开，正在重连（{attempt}/{MaxReconnectAttempts}）…" });
+
+                yield return new UnityEngine.WaitForSeconds(ReconnectInterval);
+
+                StartClient();
+
+                // 等一小会看是否连上（OnClientConnect 会在连上后发令牌）
+                yield return new UnityEngine.WaitForSeconds(0.5f);
+
+                if (NetworkClient.isConnected)
+                {
+                    networkInput?.ApplyTip(new TipMsg { Tip = "已重新连接，正在同步…" });
+                    reconnecting = false;
+                    yield break;
+                }
+            }
+
+            reconnecting = false;
+            networkInput?.ApplyTip(new TipMsg { Tip = "重连失败，已断开" });
             Disconnected?.Invoke();
         }
         public override void OnClientError(TransportError error, string reason)
@@ -355,6 +488,8 @@ namespace SparkAge.Controller.Network
 
         public void LeaveRoom()
         {
+            userLeft = true;
+
             if (mode == NetworkManagerMode.Host)
                 StopHost();
             else if (mode == NetworkManagerMode.ClientOnly)
@@ -400,6 +535,8 @@ namespace SparkAge.Controller.Network
         }
         public void ResetForNewSession()
         {
+            userLeft = true;
+
             if (mode == NetworkManagerMode.Host)
                 StopHost();
             else if (mode == NetworkManagerMode.ClientOnly)
@@ -408,6 +545,8 @@ namespace SparkAge.Controller.Network
             localSeq = 0;
             pendingSnapshot = null;
             gameServer?.Reset();
+            InMatch = false;
+            reconnecting = false;
 
             registry.Reset();
 

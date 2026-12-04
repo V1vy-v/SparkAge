@@ -47,6 +47,8 @@ namespace SparkAge.Controller
         public void PresentLocal(GameUpdateMsg msg);
         /// <summary>暂停状态变化（主机广播 / 客户端接收）</summary>
         public void ApplyPause(PauseMsg msg);
+        /// <summary>重连：用服务端下发的全量快照重建本地世界</summary>
+        public void ApplySnapshot(GameSnapshot snapshot);
     }
     /// <summary>
     /// 游戏控制层：负责装配、输入与驱动；阶段与结算状态交给 <see cref="GameFlow"/>。
