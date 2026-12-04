@@ -311,6 +311,11 @@ namespace SparkAge.Controller.Network
         {
             //本地记录玩家Id
             myPlayerId = msg.PlayerId;
+
+            // 对局中收到 Id 只可能是重连，此时不该再弹房间面板
+            if (InMatch)
+                return;
+
             UI.ShowPanel<RoomPanel>();
         }
         void OnRoomStateMsg(RoomStateMsg msg)
