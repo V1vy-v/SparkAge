@@ -158,6 +158,9 @@ namespace SparkAge.Controller
             // 掉线玩家：到点替他结束回合（仅主机）
             TickDisconnectedTurn();
 
+            // 动画看门狗：动画协程被打断时避免输入被永久锁死
+            TickAnimationWatchdog();
+
             switch (flow.Phase)
             {
                 case GamePhase.PlayerTurn:
