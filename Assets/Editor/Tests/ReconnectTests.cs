@@ -30,18 +30,35 @@ public class ReconnectTests
     }
 
     [Test]
-    public void Reconnect_FailsWhenSlotAlreadyOccupied()
+    public void DisconnectedSlot_IsReserved_NewPlayerGetsAnotherSlot()
+    {
+        var registry = new SlotRegistry();
+
+        registry.TryAssign(1, "A", "token-a", out SlotData slotA);
+        registry.MarkDisconnected(1);
+
+        // 新人进来应该坐到别的槽位，而不是顶掉掉线玩家
+        Assert.IsTrue(registry.TryAssign(2, "B", "token-b", out SlotData slotB));
+        Assert.AreNotEqual(slotA.PlayerId, slotB.PlayerId);
+
+        // 原玩家凭令牌回到自己的槽位
+        Assert.IsTrue(registry.TryReconnect("token-a", 3, out SlotData back));
+        Assert.AreEqual(slotA.PlayerId, back.PlayerId);
+        Assert.AreEqual("A", back.Name);
+    }
+
+    [Test]
+    public void Reconnect_FailsAfterSlotTableReset()
     {
         var registry = new SlotRegistry();
 
         registry.TryAssign(1, "A", "token-a", out _);
         registry.MarkDisconnected(1);
 
-        // 别人先占了位
-        Assert.IsTrue(registry.TryAssign(2, "B", "token-b", out _));
+        // 整表重置（换局/回大厅）后旧令牌失效
+        registry.Reset();
 
-        // 原玩家再回来已经找不到空槽
-        Assert.IsFalse(registry.TryReconnect("token-a", 3, out _));
+        Assert.IsFalse(registry.TryReconnect("token-a", 2, out _));
     }
 
     [Test]
