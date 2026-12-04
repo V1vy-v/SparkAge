@@ -68,7 +68,16 @@ namespace SparkAge.View.UI
 
         public void SetStatus(string text)
         {
-            if (txtStatus != null)
+            if (txtStatus == null)
+                return;
+
+            bool hasText = !string.IsNullOrEmpty(text);
+
+            // prefab 里这个节点默认是隐藏的：有内容才显示，避免空白文字挡着
+            if (txtStatus.gameObject.activeSelf != hasText)
+                txtStatus.gameObject.SetActive(hasText);
+
+            if (hasText)
                 txtStatus.text = text;
         }
 
