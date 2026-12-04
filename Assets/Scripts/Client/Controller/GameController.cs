@@ -98,6 +98,7 @@ namespace SparkAge.Controller
 
             // 新一局开始：换一条新的事件总线，上一局的订阅整体作废
             EventCenter.Reset();
+            ResetTurnTimeoutState();
 
             // 存档目录：只在主机侧写入
             saveService = new SaveService(System.IO.Path.Combine(Application.persistentDataPath, "Saves"));
@@ -153,6 +154,9 @@ namespace SparkAge.Controller
 
             if (flow.IsPaused)
                 return;
+
+            // 掉线玩家：到点替他结束回合（仅主机）
+            TickDisconnectedTurn();
 
             switch (flow.Phase)
             {

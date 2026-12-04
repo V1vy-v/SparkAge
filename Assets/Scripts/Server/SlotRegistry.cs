@@ -257,6 +257,23 @@ namespace SparkAge.Server
             }
         }
 
+        /// <summary>该玩家是否在线（AI 恒为在线）</summary>
+        public bool IsPlayerOnline(int playerId)
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i].PlayerId != playerId)
+                    continue;
+
+                if (slots[i].isAI)
+                    return true;
+
+                return slotConns[i] >= 0;
+            }
+
+            return false;
+        }
+
         /// <summary>连接断开且不再等待重连：彻底释放槽位</summary>
         public bool Release(int connectionId)
         {

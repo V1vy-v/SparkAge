@@ -462,6 +462,9 @@ namespace SparkAge.Controller.Network
         #endregion
 
         #region 三、提供给UI的方法
+        /// <summary>该玩家是否在线（AI 恒在线）；掉线跳过回合用</summary>
+        public bool IsPlayerOnline(int playerId) => registry.IsPlayerOnline(playerId);
+
         /// <summary>用存档开一局：主机加载快照，槽位按存档填好并锁定，等待人类玩家加入后一起准备</summary>
         public void HostWithSave(GameSnapshot snapshot)
         {
