@@ -26,7 +26,12 @@ namespace SparkAge.Protocol
     public struct PlayerCharacterMsg : NetworkMessage { public int CharacterId; }
     public struct SelMapMsg : NetworkMessage { public int mapId; }
     //服务端->客户端
-    public struct PlayerIdMsg : NetworkMessage { public int PlayerId; }
+    public struct PlayerIdMsg : NetworkMessage
+    {
+        public int PlayerId;
+        /// <summary>true 表示这是断线重连，客户端应直接回到对局而不是进房间</summary>
+        public bool Reconnecting;
+    }
     //服务端->所有
     public struct RoomStateMsg : NetworkMessage { public SlotData[] slots; }
     public struct GameMapMsg : NetworkMessage { public int mapId; }

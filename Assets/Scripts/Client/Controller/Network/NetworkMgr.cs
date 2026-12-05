@@ -23,6 +23,8 @@ namespace SparkAge.Controller.Network
         public event Action Connected;
         public event Action Disconnected;
         public event Action<string> ConnectFailed;
+        /// <summary>对局无法继续（重连耗尽 / 主机消失），应回大厅</summary>
+        public event Action SessionLost;
 
         //房间界面内容：槽位表与"连接 → 玩家"的映射由服务端组件维护
         readonly SlotRegistry registry = new SlotRegistry();
@@ -60,8 +62,8 @@ namespace SparkAge.Controller.Network
 
         //================ 断线重连 =================
         private const string SessionTokenKey = "SparkAge.SessionToken";
-        private const int MaxReconnectAttempts = 10;
-        private const float ReconnectInterval = 3f;
+        private const int MaxReconnectAttempts = 6;
+        private const float ReconnectInterval = 2.5f;
 
         /// <summary>本机会话令牌：重连时用它找回原来的槽位（跨进程保留）</summary>
         public string SessionToken { get; private set; }
@@ -139,7 +141,8 @@ namespace SparkAge.Controller.Network
             {
                 Debug.Log($"[Reconnect] 玩家 {back.PlayerId}（{back.Name}）已重连");
 
-                conn.Send(new PlayerIdMsg { PlayerId = back.PlayerId });
+                // Reconnecting 让客户端直接回对局，不弹房间面板
+                conn.Send(new PlayerIdMsg { PlayerId = back.PlayerId, Reconnecting = InMatch });
 
                 if (InMatch)
                     SendSnapshotTo(conn);
@@ -186,6 +189,13 @@ namespace SparkAge.Controller.Network
 
         void OnPlayerReadyMsg(NetworkConnectionToClient conn, PlayerReadyMsg msg)
         {
+            // 对局已开始：准备消息不再有"开局"语义，避免重连玩家点准备把开局流程再走一遍
+            if (InMatch)
+            {
+                registry.TrySetReady(conn.connectionId, msg.Ready);
+                return;
+            }
+
             registry.TrySetReady(conn.connectionId, msg.Ready);
             NetworkServer.SendToAll(new RoomStateMsg { slots = registry.Slots });
 
@@ -348,11 +358,31 @@ namespace SparkAge.Controller.Network
             //本地记录玩家Id
             myPlayerId = msg.PlayerId;
 
-            // 对局中收到 Id 只可能是重连，此时不该再弹房间面板
+            // 重连进正在进行的对局：直接回到游戏场景，不走房间
+            if (msg.Reconnecting)
+            {
+                InMatch = true;
+                EnterMatchScene();
+                return;
+            }
+
+            // 对局中收到普通 Id 只可能是异常路径，不该再弹房间面板
             if (InMatch)
                 return;
 
             UI.ShowPanel<RoomPanel>();
+        }
+
+        /// <summary>确保处于对局场景（重连时可能需要从大厅切进去）</summary>
+        private void EnterMatchScene()
+        {
+            string current = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+
+            if (current == "GameScene")
+                return;
+
+            Debug.Log("[Reconnect] 切回对局场景");
+            SceneManager.LoadSceneAsync("GameScene");
         }
         void OnRoomStateMsg(RoomStateMsg msg)
         {
@@ -492,7 +522,13 @@ namespace SparkAge.Controller.Network
             }
 
             reconnecting = false;
+            userLeft = true;
+
             networkInput?.ApplyTip(new TipMsg { Tip = "重连失败，已断开" });
+            Debug.LogWarning("[Reconnect] 重连失败，返回大厅");
+
+            // 专门通知"对局没了"，和普通断线区分开
+            SessionLost?.Invoke();
             Disconnected?.Invoke();
         }
         public override void OnClientError(TransportError error, string reason)

@@ -1,4 +1,4 @@
-﻿using Mirror;
+using Mirror;
 using SparkAge.Client;
 using SparkAge.Client.Controls;
 using SparkAge.Config;
@@ -110,6 +110,9 @@ namespace SparkAge.Controller
             //为网络层和UI层注入接口
             RegisterRuntimeEndpoints();
 
+            // 对局无法继续时自动回大厅（重连耗尽 / 主机消失）
+            NetworkMgr.Instance.SessionLost += OnSessionLost;
+
             //音乐控制
             UI?.Audio?.SetBGM(Resources.Load<AudioClip>("Audio/GameSceneMusic"));
         }
@@ -176,6 +179,9 @@ namespace SparkAge.Controller
         }
         private void OnDestroy()
         {
+            if (NetworkMgr.Instance != null)
+                NetworkMgr.Instance.SessionLost -= OnSessionLost;
+
             UnregisterRuntimeEndpoints();
         }
 

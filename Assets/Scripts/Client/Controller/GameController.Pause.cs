@@ -100,7 +100,10 @@ namespace SparkAge.Controller
             pausePanel?.SetStatus(text);
         }
 
-        private void OnPauseReturnRequested()
+        private void OnPauseReturnRequested() => LeaveToLobby();
+
+        /// <summary>统一的"回到大厅"路径：清表现 → 断网 → 切场景</summary>
+        private void LeaveToLobby()
         {
             // 血条挂在常驻 Canvas 上，退出对局时必须显式清掉
             UI?.WorldBars?.RemoveAllHealthBar();
@@ -118,6 +121,13 @@ namespace SparkAge.Controller
             UI?.Audio?.SetBGM(Resources.Load<AudioClip>("Audio/BeginSceneMusic"));
 
             UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("BeginScene");
+        }
+
+        /// <summary>对局无法继续（重连耗尽 / 主机消失）：直接回大厅</summary>
+        private void OnSessionLost()
+        {
+            Debug.LogWarning("[Session] 对局已结束，返回大厅");
+            LeaveToLobby();
         }
     }
 }

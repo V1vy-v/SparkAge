@@ -8,7 +8,7 @@ namespace SparkAge.Protocol
     public static class ProtocolInfo
     {
         /// <summary>当前协议版本</summary>
-        public const int Version = 1;
+        public const int Version = 2;
 
         /// <summary>远端版本是否与本地兼容</summary>
         public static bool IsCompatible(int remoteVersion) => remoteVersion == Version;

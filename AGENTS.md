@@ -104,7 +104,7 @@ Assets/Scripts/Client/
 
 - **服务端权威**：客户端发出去的是意图，不是状态。
 - 每条同步消息携带 `MatchId` / `Turn`（或 `ServerTick`）/ `Seq`；应用端**幂等**、可去重、可丢弃过期包。
-- **重连**：客户端持 `SessionToken`（PlayerPrefs 持久化）→ 重连时随 `PlayerNameMsg` 上报 → 服务端 `SlotRegistry.TryReconnect` 找回原槽位（掉线期间槽位保留，令牌为空才允许新人加入）→ 下发 `SnapshotMsg` 全量快照 → 客户端 `GameController.ApplySnapshot` 整体重建世界（清空视图再重建，不做合并）。增量补传（`LastAppliedSeq`）尚未实现。
+- **重连**：客户端持 `SessionToken`（PlayerPrefs 持久化）→ 重连时随 `PlayerNameMsg` 上报 → 服务端 `SlotRegistry.TryReconnect` 找回原槽位（掉线期间槽位保留，令牌为空才允许新人加入）→ 回 `PlayerIdMsg{ Reconnecting = true }`（客户端据此直接回对局，不弹房间）+ `SnapshotMsg` 全量快照 → 客户端 `GameController.ApplySnapshot` 整体重建世界。重连耗尽（6 次 × 2.5 秒）或主机消失 → `NetworkMgr.SessionLost` → 自动回大厅。增量补传（`LastAppliedSeq`）未实现。
 - **存档**：只在服务端写。快照包含 `SchemaVersion` + 地图 Seed + RNG 状态 + 全部实体；升级必须写迁移函数，不做隐式兼容。
 - **表现**：由「旧状态 → 新状态」的 diff 加显式 Hint 生成演出；演出进队列，可中断、可加速、可跳过，绝不阻塞输入与下一次同步。
 - **安全**：`PlayerId` 必须由网络连接绑定推导，**绝不信任消息里自称的 PlayerId**（当前代码此处有漏洞，见 TODO B-09）。
