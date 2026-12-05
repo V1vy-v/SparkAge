@@ -78,13 +78,20 @@ namespace SparkAge.Controller.Network
             //槽位表由 SlotRegistry 初始化，这里只负责地图
             mapId = 0;
 
-            SessionToken = PlayerPrefs.GetString(SessionTokenKey, "");
+            // 令牌按实例隔离：双开端各自有自己的身份，避免重连时串号
+            string tokenKey = SparkAge.Client.InstanceIdentity.Key(SessionTokenKey);
+
+            SessionToken = PlayerPrefs.GetString(tokenKey, "");
+
+            // 旧版本没有实例后缀：首次升级时沿用旧令牌，已连上的对局仍能重连
             if (string.IsNullOrEmpty(SessionToken))
-            {
+                SessionToken = PlayerPrefs.GetString(SessionTokenKey, "");
+
+            if (string.IsNullOrEmpty(SessionToken))
                 SessionToken = System.Guid.NewGuid().ToString("N");
-                PlayerPrefs.SetString(SessionTokenKey, SessionToken);
-                PlayerPrefs.Save();
-            }
+
+            PlayerPrefs.SetString(tokenKey, SessionToken);
+            PlayerPrefs.Save();
         }
         public override void OnDestroy()
         {

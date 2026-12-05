@@ -1,4 +1,4 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Client;
 using SparkAge.Client.Controls;
 using SparkAge.Config;
@@ -101,7 +101,7 @@ namespace SparkAge.Controller
             ResetTurnTimeoutState();
 
             // 存档目录：只在主机侧写入
-            saveService = new SaveService(System.IO.Path.Combine(Application.persistentDataPath, "Saves"));
+            saveService = new SaveService(SparkAge.Client.InstanceIdentity.SaveDirectory);
 
             //配置装配
             BuildGameInfo();

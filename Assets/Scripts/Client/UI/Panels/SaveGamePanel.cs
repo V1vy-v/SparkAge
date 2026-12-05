@@ -1,4 +1,4 @@
-using SparkAge.Controller.Network;
+﻿using SparkAge.Controller.Network;
 using SparkAge.Core.Save;
 using SparkAge.Server;
 using TMPro;
@@ -38,7 +38,7 @@ namespace SparkAge.View.UI
             if (txtTitle == null) txtTitle = FindText("Title");
             if (txtInfo == null) txtInfo = FindText("GameInfo");
 
-            saveService = new SaveService(Path.Combine(Application.persistentDataPath, "Saves"));
+            saveService = new SaveService(SparkAge.Client.InstanceIdentity.SaveDirectory);
             cellPrefab = Resources.Load<GameObject>(CellPrefabPath);
 
             if (txtTitle != null)
