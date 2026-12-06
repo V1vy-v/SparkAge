@@ -64,6 +64,7 @@ namespace SparkAge.Core
                     Y = unit.Position.R,
                     Type = (int)unit.Type,
                     Hp = unit.Hp,
+                    MaxHp = unit.MaxHp,
                     MovementLeft = unit.MovementLeft
                 });
             }
@@ -78,6 +79,7 @@ namespace SparkAge.Core
                     X = city.Position.Q,
                     Y = city.Position.R,
                     Hp = city.Hp,
+                    MaxHp = city.MaxHp,
                     Production = city.Production
                 });
             }
@@ -143,6 +145,8 @@ namespace SparkAge.Core
                 var restored = new Unit(unit.Id, unit.Owner, new HexCoord(unit.X, unit.Y), info)
                 {
                     Hp = unit.Hp,
+                    // 上限优先用存档里的值：客户端配置若与主机不同，靠配置算会显示成 8/10
+                    MaxHp = unit.MaxHp > 0 ? unit.MaxHp : info.Hp,
                     MovementLeft = unit.MovementLeft
                 };
 
@@ -158,6 +162,11 @@ namespace SparkAge.Core
                 };
 
                 RefreshCityCharacterStats(restored);
+
+                // 角色加成会重算上限，存档里的值才是主机看到的真实上限
+                if (city.MaxHp > 0)
+                    restored.MaxHp = city.MaxHp;
+
                 AddCity(restored);
             }
 

@@ -70,7 +70,33 @@ public class SnapshotTests
         Assert.AreEqual(original.ID, copy.ID);
         Assert.AreEqual(original.Position, copy.Position);
         Assert.AreEqual(original.Hp, copy.Hp);
+        Assert.AreEqual(original.MaxHp, copy.MaxHp);
         Assert.AreEqual(original.Type, copy.Type);
+    }
+
+    [Test]
+    public void Restore_LegacySnapshotWithoutMaxHp_FallsBackToConfig()
+    {
+        var (state, _) = MakeGame();
+
+        GameSnapshot snapshot = state.Capture();
+
+        // 模拟 v1 存档：没有 MaxHp 字段
+        foreach (var unit in snapshot.Units)
+            unit.MaxHp = 0;
+
+        var restored = new GameState(new GameInfo { MapInfo = state.Map == null ? null : new MapInfo(0, 12, 12) },
+                                     BuildStaticInfoForRestore());
+        restored.LoadMap(state.Map);
+
+        string error = restored.Restore(snapshot);
+        Assert.IsNull(error, error);
+
+        Unit restoredUnit = restored.AllUnits[0];
+        Unit originalUnit = state.AllUnits[0];
+
+        Assert.AreEqual(originalUnit.Hp, restoredUnit.Hp);
+        Assert.AreEqual(originalUnit.MaxHp, restoredUnit.MaxHp, "缺 MaxHp 时应回退到配置里的上限");
     }
 
     [Test]

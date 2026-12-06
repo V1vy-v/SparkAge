@@ -9,7 +9,7 @@ namespace SparkAge.Core.Save
     public class GameSnapshot
     {
         /// <summary>当前存档格式版本；升级格式时必须写迁移函数</summary>
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         public int SchemaVersion = CurrentSchemaVersion;
 
@@ -66,6 +66,8 @@ namespace SparkAge.Core.Save
         public int Y;
         public int Type;
         public int Hp;
+        /// <summary>血量上限。旧存档没有这个字段（为 0），恢复时回退到配置值</summary>
+        public int MaxHp;
         public int MovementLeft;
     }
 
@@ -77,6 +79,8 @@ namespace SparkAge.Core.Save
         public int X;
         public int Y;
         public int Hp;
+        /// <summary>血量上限。旧存档为 0，恢复时回退到配置值</summary>
+        public int MaxHp;
         public int Production;
     }
 }
