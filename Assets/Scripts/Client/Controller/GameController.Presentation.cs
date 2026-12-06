@@ -27,7 +27,11 @@ namespace SparkAge.Controller
 
         public void ApplyGameUpdate(GameUpdateMsg msg)
         {
-            WorldSync.Apply(state, msg.Delta);
+            string syncWarning = WorldSync.Apply(state, msg.Delta);
+
+            if (!string.IsNullOrEmpty(syncWarning))
+                Debug.LogError("[Sync] 增量数据异常：" + syncWarning + "（通常是两端协议/配置不一致）");
+
             RecoverPhase();
             presenter.Present(msg.Hint);
 

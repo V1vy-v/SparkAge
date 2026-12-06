@@ -12,34 +12,53 @@ namespace SparkAge.Protocol
     /// </summary>
     public static class WorldSync
     {
-        public static void Apply(GameState state, GameStateDeltaMsg msg)
+        /// <summary>
+        /// 应用增量。返回 null 表示完全成功；否则返回一条人类可读的问题描述（调用方负责打日志）。
+        /// 网络数据一律按"不可信"处理：脏字段跳过而不是抛异常。
+        /// </summary>
+        public static string Apply(GameState state, GameStateDeltaMsg msg)
         {
             if (state == null)
-                return;
+                return null;
 
             state.BeginDelta();
             state.SetTurnState(msg.turnNumber, msg.curPlayer);
 
-            ApplyUnits(state, msg.UnitDatas);
+            string warning = ApplyUnits(state, msg.UnitDatas);
+
             ApplyCities(state, msg.CityDatas);
             ApplyPlayers(state, msg.PlayerDatas);
+
+            return warning;
         }
 
-        private static void ApplyUnits(GameState state, List<UnitData> datas)
+        private static string ApplyUnits(GameState state, List<UnitData> datas)
         {
             if (datas == null)
-                return;
+                return null;
+
+            string warning = null;
 
             foreach (var data in datas)
             {
                 Unit unit = state.TryGetUnit(data.Id);
+
                 if (unit == null)
                 {
                     // 已经移除过的单位（重复包）直接跳过，保证幂等
                     if (data.IsDead)
                         continue;
 
+                    if (!state.HasUnitInfo(data.Type))
+                    {
+                        warning = $"未知单位类型 {(int)data.Type}（id={data.Id} owner={data.Owner} hp={data.Hp} pos=({data.Position.Q},{data.Position.R})），已跳过";
+                        continue;
+                    }
+
                     unit = state.CreateUnit(data.Id, data.Owner, data.Position, data.Type);
+
+                    if (unit == null)
+                        continue;
                 }
 
                 unit.Owner = data.Owner;
@@ -52,6 +71,8 @@ namespace SparkAge.Protocol
                 else
                     unit.IsDead = false;
             }
+
+            return warning;
         }
 
         private static void ApplyCities(GameState state, List<CityData> datas)

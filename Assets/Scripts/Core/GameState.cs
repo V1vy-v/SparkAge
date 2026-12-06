@@ -16,8 +16,11 @@ namespace SparkAge.Core
     public partial class GameState
     {
         StaticInfo staticInfo;
-        UnitInfo GetUnitInfo(UnitType type) => staticInfo.UnitInfos[type];//单位配置访问器
+        UnitInfo GetUnitInfo(UnitType type) => staticInfo.UnitInfos.TryGetValue(type, out UnitInfo info) ? info : null;//单位配置访问器
         CityInfo GetCityInfo(int i) => staticInfo.CityInfos[i];//城市配置访问器
+
+        /// <summary>该单位类型是否有配置（网络数据进来先校验，避免脏数据抛异常）</summary>
+        public bool HasUnitInfo(UnitType type) => staticInfo != null && staticInfo.UnitInfos.ContainsKey(type);
 
         GameInfo gameInfo;//本局设置
         MapData map;//地图数据
@@ -308,7 +311,13 @@ namespace SparkAge.Core
         /// <summary>按服务端下发的数据重建一个单位（客户端副本）</summary>
         public Unit CreateUnit(int id, int owner, HexCoord position, UnitType type)
         {
-            Unit unit = new Unit(id, owner, position, GetUnitInfo(type));
+            UnitInfo info = GetUnitInfo(type);
+
+            // 网络来的类型可能不合法（两端协议不一致）：返回 null 交给调用方跳过并报告
+            if (info == null)
+                return null;
+
+            Unit unit = new Unit(id, owner, position, info);
             ApplyUnitCharacterBonus(unit);
             AddUnit(unit);
             return unit;
