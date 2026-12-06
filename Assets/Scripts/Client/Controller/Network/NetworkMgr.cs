@@ -373,9 +373,11 @@ namespace SparkAge.Controller.Network
             UI.ShowPanel<RoomPanel>();
         }
 
-        /// <summary>确保处于对局场景（重连时可能需要从大厅切进去）</summary>
+        /// <summary>确保处于对局场景（重连时可能需要从大厅切进去），并收起所有大厅面板</summary>
         private void EnterMatchScene()
         {
+            HideLobbyPanels();
+
             string current = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
 
             if (current == "GameScene")
@@ -383,6 +385,24 @@ namespace SparkAge.Controller.Network
 
             Debug.Log("[Reconnect] 切回对局场景");
             SceneManager.LoadSceneAsync("GameScene");
+        }
+
+        /// <summary>
+        /// 收起大厅相关面板。UI 的 Canvas 是 DontDestroyOnLoad 的，
+        /// 切场景不会自动隐藏，重连时漏了就会和对局 HUD 叠在一起。
+        /// </summary>
+        private void HideLobbyPanels()
+        {
+            if (UI == null)
+                return;
+
+            UI.HidePanel<LoginPanel>();
+            UI.HidePanel<BeginPanel>();
+            UI.HidePanel<ConnectPanel>();
+            UI.HidePanel<RoomPanel>();
+            UI.HidePanel<SaveGamePanel>();
+            UI.HidePanel<SettingPanel>();
+            UI.HidePanel<GameOverPanel>();
         }
         void OnRoomStateMsg(RoomStateMsg msg)
         {
@@ -422,8 +442,7 @@ namespace SparkAge.Controller.Network
             }
 
             //隐藏UI
-            UI.HidePanel<RoomPanel>();
-            UI.HidePanel<BeginPanel>();
+            HideLobbyPanels();
             //切换场景
             SceneManager.LoadSceneAsync("GameScene");
         }
