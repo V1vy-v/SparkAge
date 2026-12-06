@@ -169,6 +169,15 @@ namespace SparkAge.Controller
             // 掉线玩家：到点替他结束回合（仅主机）
             TickDisconnectedTurn();
 
+            // F9：调试 — 让所有 AI 出局，验证结算流程（仅主机）
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (NetworkServer.active && input.DebugEliminateAiPressed)
+            {
+                Debug.Log("[Debug] 消灭所有 AI，城市移交给本机玩家");
+                NetworkMgr.Instance.ExecuteAndBroadcast(new SparkAge.Core.Commands.DebugEliminateAiCommand(MyPlayerId), null);
+            }
+#endif
+
             // 动画看门狗：动画协程被打断时避免输入被永久锁死
             TickAnimationWatchdog();
 

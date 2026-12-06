@@ -366,7 +366,20 @@ namespace SparkAge.Controller.Network
                 Debug.LogError("解析重连快照失败：" + e.Message);
             }
         }
-        void OnPauseMsg(PauseMsg msg) => networkInput?.ApplyPause(msg);
+        void OnPauseMsg(PauseMsg msg)
+        {
+            try { networkInput?.ApplyPause(msg); }
+            catch (System.Exception e) { LogHandlerError(nameof(OnPauseMsg), e); }
+        }
+
+        /// <summary>
+        /// Mirror 的默认策略是"消息处理抛异常就断开连接"（NetworkClient.exceptionsDisconnect）。
+        /// 表现层的小错误不应该升级成掉线重连，所以在这里兜住并打印真实原因。
+        /// </summary>
+        private static void LogHandlerError(string handler, System.Exception e)
+        {
+            Debug.LogError($"[Net] {handler} 处理失败（已忽略，不主动断开）：{e}");
+        }
         //联机房间消息处理器
         void OnPlayerIdMsg(PlayerIdMsg msg)
         {
@@ -421,9 +434,13 @@ namespace SparkAge.Controller.Network
         }
         void OnRoomStateMsg(RoomStateMsg msg)
         {
-            registry.ApplyState(msg.slots);
-            //更新房间UI状态
-            RoomUpdateEvent?.Invoke(registry.Slots);
+            try
+            {
+                registry.ApplyState(msg.slots);
+                //更新房间UI状态
+                RoomUpdateEvent?.Invoke(registry.Slots);
+            }
+            catch (System.Exception e) { LogHandlerError(nameof(OnRoomStateMsg), e); }
         }
         void OnGameMapMsg(GameMapMsg msg)
         {
@@ -464,18 +481,25 @@ namespace SparkAge.Controller.Network
         //游戏局内消息处理器
         void OnTipMsg(TipMsg msg)
         {
-            networkInput.ApplyTip(msg);
+            try { networkInput?.ApplyTip(msg); }
+            catch (System.Exception e) { LogHandlerError(nameof(OnTipMsg), e); }
         }
         void OnGameUpdateMsg(GameUpdateMsg msg)
         {
             if (NetworkServer.active) return;
-            if (isFirst)
+
+            try
             {
-                networkInput.InitClientWorldState(msg);
-                isFirst = false;
-                return;
+                if (isFirst)
+                {
+                    networkInput.InitClientWorldState(msg);
+                    isFirst = false;
+                    return;
+                }
+
+                networkInput.ApplyGameUpdate(msg);
             }
-            networkInput.ApplyGameUpdate(msg);
+            catch (System.Exception e) { LogHandlerError(nameof(OnGameUpdateMsg), e); }
         }
 
         #endregion

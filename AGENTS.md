@@ -108,6 +108,8 @@ Assets/Scripts/Client/
 - **存档**：只在服务端写。快照包含 `SchemaVersion` + 地图 Seed + RNG 状态 + 全部实体；升级必须写迁移函数，不做隐式兼容。
 - **表现**：由「旧状态 → 新状态」的 diff 加显式 Hint 生成演出；演出进队列，可中断、可加速、可跳过，绝不阻塞输入与下一次同步。
 - **安全**：`PlayerId` 必须由网络连接绑定推导，**绝不信任消息里自称的 PlayerId**（当前代码此处有漏洞，见 TODO B-09）。
+- **消息处理器不要抛异常**：Mirror 的 `NetworkClient.exceptionsDisconnect` 默认开启，处理器里任何异常都会被判定为恶意/损坏消息并**直接断开连接**，症状是"玩得好好的突然开始重连"。所有网络消息入口用 try/catch 包住并打日志（`NetworkMgr.LogHandlerError`），表现层的空引用不要升级成掉线。
+- **调试快捷键**（仅主机、Editor/Development Build）：`F9` 让所有 AI 出局、城市移交本机玩家，用于验证结算面板。
 
 ## 当前代码现状（legacy，务必注意）
 

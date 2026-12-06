@@ -39,7 +39,12 @@ namespace SparkAge.Client
         /// <summary>操作被拒绝时显示的提示条</summary>
         public void ShowTip(string tip)
         {
-            ui?.GetPanel<HUD>().UpdateTips(tip);
+            // HUD 还没建出来时（切场景、退出对局）直接丢弃，
+            // 否则这里抛异常会被 Mirror 判定为"消息处理异常"并直接断开连接
+            HUD hud = ui?.GetPanel<HUD>();
+
+            if (hud != null)
+                hud.UpdateTips(tip);
         }
 
         /// <summary>播放一条服务端下发的表现指令</summary>
@@ -116,11 +121,15 @@ namespace SparkAge.Client
 
                 case HintType.EndPhase:
                     EventCenter.Instance.EventTrigger<SelectionClearEvent>(new());
-                    if (ui != null)
+
+                    HUD hud = ui?.ShowPanel<HUD>();
+
+                    if (hud != null)
                     {
                         var (playerName, characterName) = currentPlayer();
-                        ui.ShowPanel<HUD>().UpdateHUD(playerName, characterName, state.TurnNumber);
+                        hud.UpdateHUD(playerName, characterName, state.TurnNumber);
                     }
+
                     break;
             }
         }

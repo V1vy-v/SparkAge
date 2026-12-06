@@ -408,9 +408,7 @@ namespace SparkAge.Core
         private void UpdateGameOverState()
         {
             int alivePlayerCount = 0;
-            int aliveHumanCount = 0;
-
-            List<PlayerState> alivePlayers = new List<PlayerState>();
+            int aliveHumanCount = 0;            List<PlayerState> alivePlayers = new List<PlayerState>();
 
             foreach (PlayerState p in Players)
             {
@@ -430,6 +428,19 @@ namespace SparkAge.Core
                 WinnerId = alivePlayers[0].ID;
             else
                 WinnerId = 0;
+        }
+
+        /// <summary>重新计算胜负：存档恢复、调试指令等绕过普通战斗的批量改动后调用</summary>
+        public void RefreshGameOverState() => UpdateGameOverState();
+
+        /// <summary>把城市移交给另一个玩家，并按新主的角色特性重算上限/防御</summary>
+        public void TransferCityTo(City city, int newOwner)
+        {
+            if (city == null || city.Owner == newOwner)
+                return;
+
+            city.Owner = newOwner;
+            RefreshCityCharacterStats(city);
         }
 
         public enum BuildUnitFailReason { Success, NoAccess, NotEnoughProduction, NoUnitSpawnNear }

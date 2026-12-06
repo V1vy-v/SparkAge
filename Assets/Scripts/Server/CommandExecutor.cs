@@ -1,4 +1,4 @@
-﻿using SparkAge.Core;
+using SparkAge.Core;
 using SparkAge.Core.Cities;
 using SparkAge.Core.Commands;
 using SparkAge.Core.Hex;
@@ -29,6 +29,10 @@ namespace SparkAge.Server
 
             // 每条指令独立结算：死亡记录只对本条指令产生的增量有意义
             state.BeginDelta();
+
+            // 调试指令：不受回合/当前玩家限制，只由主机触发
+            if (order is DebugEliminateAiCommand debug)
+                return TryDebugEliminateAi(debug.PlayerId);
 
             if (state.IsGameOver)
                 return Fail("游戏已结束");
@@ -75,9 +79,73 @@ namespace SparkAge.Server
 
             return result;
         }
-        private ExecuteResult TryEndPhase()
+        /// <summary>
+        /// 调试：让所有 AI 出局，城市交给发起者。用于验证结算面板与胜负判定。
+        /// </summary>
+        private ExecuteResult TryDebugEliminateAi(int playerId)
         {
-            state.EndPhase();
+            List<PlayerState> aiPlayers = new List<PlayerState>();
+
+            foreach (var player in state.AllPlayers)
+            {
+                if (player.IsAi && player.IsAlive)
+                    aiPlayers.Add(player);
+            }
+
+            if (aiPlayers.Count == 0)
+                return Fail("没有可消灭的 AI 玩家");
+
+            foreach (var ai in aiPlayers)
+            {
+                foreach (var city in new List<City>(state.AllCities))
+                {
+                    if (city.Owner == ai.ID)
+                        state.TransferCityTo(city, playerId);
+                }
+
+                foreach (var unit in new List<Unit>(state.AllUnits))
+                {
+                    if (unit.Owner == ai.ID)
+                        state.MarkDead(unit);
+                }
+
+                ai.IsAlive = false;
+            }
+
+            state.RefreshGameOverState();
+
+            List<UnitData> unitDatas = new List<UnitData>();
+            foreach (var unit in state.AllUnits)
+                unitDatas.Add(DtoMapper.ToData(unit));
+
+            List<CityData> cityDatas = new List<CityData>();
+            foreach (var city in state.AllCities)
+                cityDatas.Add(DtoMapper.ToData(city));
+
+            List<PlayerData> playerDatas = new List<PlayerData>();
+            foreach (var player in state.AllPlayers)
+                playerDatas.Add(DtoMapper.ToData(player));
+
+            return new ExecuteResult
+            {
+                Type = ExecuteResultType.GameUpdate,
+                GameUpdateMsg = new GameUpdateMsg
+                {
+                    Delta = new GameStateDeltaMsg
+                    {
+                        turnNumber = state.TurnNumber,
+                        curPlayer = state.CurrentPlayer,
+                        UnitDatas = unitDatas,
+                        CityDatas = cityDatas,
+                        PlayerDatas = playerDatas
+                    },
+                    Hint = new HintMsg { Type = HintType.EndPhase }
+                }
+            };
+        }
+
+        private ExecuteResult TryEndPhase()
+        {            state.EndPhase();
 
 
             //全量更新

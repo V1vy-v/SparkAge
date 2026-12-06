@@ -48,6 +48,9 @@ namespace SparkAge.Client.Controls
         /// <summary>Esc：暂停 / 继续（只有主机响应）</summary>
         public bool PausePressed => Pressed(Keyboard.current?.escapeKey);
 
+        /// <summary>F9：调试 — 让所有 AI 出局，用于验证结算（只有主机响应）</summary>
+        public bool DebugEliminateAiPressed => Pressed(Keyboard.current?.f9Key);
+
         private static bool Pressed(KeyControl key) => key != null && key.wasPressedThisFrame;
     }
 }
