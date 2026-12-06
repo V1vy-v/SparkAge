@@ -1,4 +1,4 @@
-﻿# TODO — 星火纪元（SparkAge）
+# TODO — 星火纪元（SparkAge）
 
 > 本文件是**缺陷与路线图**的唯一清单。规则见 [AGENTS.md](AGENTS.md)。
 > 约定：修完把 `状态` 改成 `✅ 已修 <commit>`；新增缺陷按 B-xx 顺延编号，不要复用旧号。
@@ -47,16 +47,20 @@
 
 | ID | 任务 | 说明 | 状态 |
 |---|---|---|---|
-| R-01 | 架构迁移：Core / Protocol / Session / Presentation 四层 | Command 化已完成（见 M2）；剩余：抽 `Core/Rules/*`、拆 `GameController` 为 Session + CommandRouter + PresentationQueue | 🟡 进行中 |
+| R-01 | 架构迁移：Core / Protocol / Server / Client 四层 | 程序集拆分、Command 化、规则下沉、表现抽离均已完成；剩余：`GameController` 门面进一步拆分（可选） | 🟡 基本完成 |
 | R-02 | 存档与恢复 | 快照（SchemaVersion + 地图种子 + 全量地块 + 实体）+ 每槽一文件 + 索引；暂停面板保存、加载进房间、8 位上限、版本过高拒绝 | ✅ 完成 |
-| R-03 | 断线重连 | SessionToken 持久化 → 服务端保留槽位并 `TryReconnect` → 下发 `SnapshotMsg` → 客户端整体重建（`ApplySnapshot`）；增量补传（LastAppliedSeq）未做 | 🟡 基本完成 |
+| R-03 | 断线重连 | 令牌持久化 → 槽位保留 → 接管旧连接 → 全量快照重建 → 清空指令序号；重连耗尽自动回大厅；掉线回合首次宽限、之后跳过。增量补传明确不做（见 docs/decisions.md） | ✅ 完成 |
 | R-04 | 表现同步 | 回合制为单命令单动画，无队列需求；加动画看门狗避免协程中断锁死输入 | ✅ 满足当前需求 |
 | R-05 | 同步消息基础设施 | MatchId/Turn/Seq + 幂等应用 + 过期包丢弃已在位；握手阶段校验 `ProtocolInfo.Version`，不一致直接拒绝并提示 | ✅ 完成 |
 | R-06 | 命令归属校验 | PlayerId 由连接推导 | ✅ 已修（M2） |
-| R-07 | EditMode 测试骨架 | 23 个用例：Hex / 寻路 / 可达 / 游戏状态 / 存档往返 / 配置接线 / 令牌重连 / 协议版本 | ✅ 完成 |
+| R-07 | EditMode 测试 | 35 个用例：Hex/寻路/可达/游戏状态/配置/存档往返/令牌重连/协议版本/指令路由/调试指令 | ✅ 完成 |
 
 ## 三、已完成
 
+- 2026-12-07：**联机链路收口** —— 修 `UnitType` 序列化被截断成 byte（`1002 → 234`，客户端建单位时抛 `KeyNotFoundException`，被 Mirror 判定异常并断线，表现为"造兵/推回合就掉线"）；重连后清空该玩家的指令序号（否则新指令被判过期，点了没反应、回合推不动）；指令被拒时回 `TipMsg` 不再静默；结算统一走 `HandleGameOver`（弹面板 + 按新归属重建视图，修血条残留）。测试 35/35。
+- 2026-12-06：**协议版本握手** —— `ProtocolInfo.Version` 随消息结构递增，握手不一致直接拒绝，避免两端按不同布局静默解析错位。
+- 2026-12-05：**断线重连闭环** —— 令牌找回槽位、接管旧连接（消除"拒绝→再连→再拒绝"的重连风暴）、快照重建世界、镜头对准自己的单位、重连耗尽自动回大厅；掉线玩家回合首次宽限 20 秒、之后立即跳过。
+- 2026-12-04：**存档与恢复** —— `GameSnapshot`（SchemaVersion + Seed + 全量地块 + 实体 + 血量上限）+ 每槽一文件 + `index.json`；暂停面板保存、加载进房间、槽位锁定、人类全部就绪后开局；版本过高拒绝并给出可读错误。
 - 2026-12-03：**服务端下沉** —— 新增 `Server/SlotRegistry`（连接↔槽位↔玩家 id）、`Server/CommandRouter`（对局与序号校验）、`Server/GameServer`（状态+执行器）；`NetworkMgr` 不再持有槽位表与去重表，指令校验全部走服务端组件，366 → 340 行。测试 9/9。
 - 2026-12-03：**配置索引收敛** —— 新增 `Config/GameConfig`（一个 SO 指向全部条目 + 装配前校验），`ConfigMgr` 从"场景挂 4 个列表"改为"场景挂 1 个资产引用"；新增 `ConfigTests` 3 个用例覆盖资产接线与校验，测试 9/9。
 - 2026-12-03：**输入系统迁移** —— 安装 `com.unity.inputsystem` 1.14.2，Active Input Handling 改为 Both；新增 `Client/Input/InputReader` 作为唯一输入入口，`GameController` 与 `CameraController` 不再直接调输入 API；`SparkAge.Client.asmdef` 增加 `Unity.InputSystem` 引用。

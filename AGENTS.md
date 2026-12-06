@@ -1,4 +1,4 @@
-# AGENTS.md — 星火纪元（SparkAge）
+﻿# AGENTS.md — 星火纪元（SparkAge）
 
 > 本文件是本项目的**唯一协作契约**。开始任何任务前先读它，再读 [TODO.md](TODO.md)（缺陷与待办）。
 > 若本文件与代码冲突，以本文件为准并向用户指出代码需要修正。
@@ -12,7 +12,7 @@
 ## 目标（当前优先级，按顺序）
 
 1. 把核心架构从 MVC（`GameController` 上帝类 + 事件中心驱动 View）迁移为「**模拟核心 / 复制层 / 会话层 / 表现层**」四层，迁移期间 Demo 必须始终可运行。
-2. 打通**存档与恢复**、**断线重连**（会话令牌 + 全量快照 + 增量续传）。
+2. 打通**存档与恢复**、**断线重连**（会话令牌 + 全量快照；增量补传经评估后不做，见 [docs/decisions.md](docs/decisions.md)）。
 3. 打通**表现同步**：一条消息同时驱动状态与演出，动画可重放、可跳过、不阻塞输入。
 
 > Gameplay 新内容（地块改造、建筑、科技树等）**暂缓**；只在为上述三条服务时才动规则层。
@@ -36,7 +36,7 @@
 - 打开项目：Unity Hub → Add → 选择项目根目录（不要用别的 Unity 版本打开）
 - 运行：打开 `Assets/Scenes/BeginScene.unity` 按 Play（入口脚本 `Main`）
 - 联机联调：`Tools > ParrelSync > Clones Manager` 新建 1–3 个克隆实例；主实例建房（Host），克隆实例输入 `127.0.0.1` 加入
-- 测试：Window > General > Test Runner（EditMode；测试在 `Assets/Editor/Tests`，目前只有 Hex/Pathfinding/GameState 几个用例，部分为空壳待补）
+- 测试：Window > General > Test Runner（EditMode；测试在 `Assets/Editor/Tests`，35 个用例覆盖 Hex/寻路/可达/游戏状态/配置/存档/重连/协议/指令路由）
 - 构建：File > Build Settings → Windows x86_64 → 输出到 `Build/`
 - 编译检查（无需关闭编辑器）：
   `dotnet build SparkAge.Client.csproj -v q`（Unity 生成的 csproj，逐个构建 Core/Protocol/Config/Server/Client/Assembly-CSharp 即可，约 2 秒/个）
@@ -104,17 +104,17 @@ Assets/Scripts/Client/
 
 - **服务端权威**：客户端发出去的是意图，不是状态。
 - 每条同步消息携带 `MatchId` / `Turn`（或 `ServerTick`）/ `Seq`；应用端**幂等**、可去重、可丢弃过期包。
-- **重连**：客户端持 `SessionToken`（PlayerPrefs 持久化）→ 重连时随 `PlayerNameMsg` 上报 → 服务端 `SlotRegistry.TryReconnect` 找回原槽位（掉线期间槽位保留，令牌为空才允许新人加入）→ 回 `PlayerIdMsg{ Reconnecting = true }`（客户端据此直接回对局，不弹房间）+ `SnapshotMsg` 全量快照 → 客户端 `GameController.ApplySnapshot` 整体重建世界。重连耗尽（6 次 × 2.5 秒）或主机消失 → `NetworkMgr.SessionLost` → 自动回大厅。增量补传（`LastAppliedSeq`）未实现。
+- **重连**：客户端持 `SessionToken`（PlayerPrefs 持久化）→ 重连时随 `PlayerNameMsg` 上报 → 服务端 `SlotRegistry.TryReconnect` 找回原槽位（掉线期间槽位保留，令牌为空才允许新人加入）→ 回 `PlayerIdMsg{ Reconnecting = true }`（客户端据此直接回对局，不弹房间）+ `SnapshotMsg` 全量快照 → 客户端 `GameController.ApplySnapshot` 整体重建世界。重连耗尽（6 次 × 2.5 秒）或主机消失 → `NetworkMgr.SessionLost` → 自动回大厅。重连时清空该玩家的指令序号，否则新指令会被判为过期而静默丢弃。增量补传经评估不做（全量快照即当前状态）。
 - **存档**：只在服务端写。快照包含 `SchemaVersion` + 地图 Seed + RNG 状态 + 全部实体；升级必须写迁移函数，不做隐式兼容。
 - **表现**：由「旧状态 → 新状态」的 diff 加显式 Hint 生成演出；演出进队列，可中断、可加速、可跳过，绝不阻塞输入与下一次同步。
-- **安全**：`PlayerId` 必须由网络连接绑定推导，**绝不信任消息里自称的 PlayerId**（当前代码此处有漏洞，见 TODO B-09）。
+- **安全**：`PlayerId` 必须由网络连接绑定推导，**绝不信任消息里自称的 PlayerId**（已在 M2 修复：身份一律由连接反查）。
 - **消息处理器不要抛异常**：Mirror 的 `NetworkClient.exceptionsDisconnect` 默认开启，处理器里任何异常都会被判定为恶意/损坏消息并**直接断开连接**，症状是"玩得好好的突然开始重连"。所有网络消息入口用 try/catch 包住并打日志（`NetworkMgr.LogHandlerError`），表现层的空引用不要升级成掉线。
 - **调试快捷键**（仅主机、Editor/Development Build）：`F9` 让所有 AI 出局、城市移交本机玩家，用于验证结算面板。
 
 ## 当前代码现状（legacy，务必注意）
 
 - `Assets/Scripts` 已完成程序集拆分：`Core`（纯规则）、`Protocol`（消息 + WorldSync）、`Config`（SO 装配）、`Server`（`SlotRegistry` 槽位/身份映射、`CommandRouter` 对局与序号校验、`GameServer` 状态+执行器、`CommandExecutor`）、`Client`（连接/输入/表现/UI/AI 编排）。
-- **本地持久化按实例隔离**：`Client/InstanceIdentity` 用应用路径哈希生成实例后缀，昵称/音量/会话令牌的 PlayerPrefs 键与存档目录都挂在它下面；同一可执行文件双开仍共享，需要区分时用 `-instance B` 覆盖。旧的无后缀数据在首次运行时自动迁移。
+- **本地持久化按实例隔离**：`Client/InstanceIdentity` 用应用路径哈希生成实例后缀（同一路径双开时自动加 `-2`/`-3`），昵称/音量/会话令牌与存档目录都挂在它下面；需要固定身份时用 `-instance B` 覆盖。旧的无后缀数据在首次运行时自动迁移。
 - `GameController` 现在只剩门面职责：流程与装配在 `GameController.cs`，指令入口在 `GameController.Commands.cs`（转发给 `Server.CommandExecutor`），网络消息入口在 `GameController.Presentation.cs`（转发给 `Client.GamePresenter`）。
 - 新的表现逻辑写进 `Assets/Scripts/Client/Presentation/GamePresenter.cs`；新的规则逻辑写进 `Assets/Scripts/Core/Rules/`。
 - **不要继续往 `GameController` 里加逻辑**，也不要在 `Core` 下新增 `MonoBehaviour` 或引用 UnityEngine；新规则进 `Core/Rules`，新表现进 Client。
