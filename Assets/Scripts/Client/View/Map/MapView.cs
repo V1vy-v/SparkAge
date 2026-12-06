@@ -32,7 +32,16 @@ namespace SparkAge.View
             this.hexSize = hexSize;
 
             LoadAllTiles();
-            mapRoot = GameObject.Find("MapRoot").transform;
+
+            // 场景里可能没有（或未激活）MapRoot：兜底自建一个，避免这里 NRE 导致整张地图不生成
+            Transform root = GameObject.Find("MapRoot")?.transform;
+            if (root == null)
+            {
+                root = new GameObject("MapRoot").transform;
+                Debug.LogWarning("MapView: 场景里找不到 MapRoot，已自动创建");
+            }
+
+            mapRoot = root;
 
             //创建地图和高亮资源，范围对象
             BuildTiles();

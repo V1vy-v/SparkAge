@@ -273,6 +273,12 @@ namespace SparkAge.Controller
             //初始化摄像机脚本
             (HexCoord, HexCoord, HexCoord) keyPos = state.GetMapKeyPos();
             CameraController.Init(keyPos.Item1, keyPos.Item2, keyPos.Item3, hexSize);
+
+            // 诊断：读档/重连时如果地图空白，看这一行就能判断是"没建出来"还是"镜头没对准"
+            Debug.Log($"[View] 地图 {state.Map.Width}x{state.Map.Height} 地块 {state.Map.Tiles.Count} " +
+                      $"单位 {state.AllUnits.Count} 城市 {state.AllCities.Count} " +
+                      $"相机 {(CameraController != null ? CameraController.name : "缺失")} " +
+                      $"主相机 {(Camera.main != null ? Camera.main.name : "缺失")}");
         }
         private void InitHostWorldState()
         {
