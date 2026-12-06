@@ -1,4 +1,4 @@
-using Mirror;
+﻿using Mirror;
 using SparkAge.Client;
 using SparkAge.Client.Controls;
 using SparkAge.Config;
@@ -10,6 +10,7 @@ using SparkAge.Framework.Hex;
 using SparkAge.Core;
 using SparkAge.Core.Ai;
 using SparkAge.Core.Cities;
+using CharacterInfo = SparkAge.Core.StaticInfos.CharacterInfo;
 using SparkAge.Core.Hex;
 using SparkAge.Core.Commands;
 using SparkAge.Server;
@@ -86,8 +87,9 @@ namespace SparkAge.Controller
         int MyPlayerId => NetworkMgr.Instance.MyPlayerId;
         bool IsMyTurn => NetworkMgr.Instance.MyPlayerId == state.CurrentPlayer;
         bool IsMine(int own) => MyPlayerId == own;
-        string curPlayerName => gameInfo.GetPlayerInfo(state.CurrentPlayer).Name;
-        string curCharacterName => gameInfo.GetPlayerInfo(state.CurrentPlayer).CharacterInfo.Name;
+        PlayerInfo CurPlayerInfo => gameInfo?.GetPlayerInfo(state.CurrentPlayer);
+        string curPlayerName => CurPlayerInfo?.Name ?? "未知玩家";
+        string curCharacterName => CurPlayerInfo?.CharacterInfo?.Name ?? "未知角色";
         Unit selectedUnit => selectionView.SelectedUnit;
         City selectedCity => selectionView.SelectedCity;
 
@@ -207,19 +209,40 @@ namespace SparkAge.Controller
         {
             //装配游戏房间配置（玩家选择角色和地图）
             gameInfo = new GameInfo();
-            gameInfo.MapInfo = ConfigMgr.Instance.StaticInfo.MapInfos[NetworkMgr.Instance.MapId];
-            foreach(var slot in NetworkMgr.Instance.Slots)
+
+            var staticInfo = ConfigMgr.Instance.StaticInfo;
+
+            // 地图与角色都用 TryGetValue：槽位里角色 id 可能是 0（还没分配 / 重连尚未补齐），
+            // 直接下标会抛 KeyNotFoundException，而这个异常发生在网络消息处理里会被判定成掉线。
+            gameInfo.MapInfo = staticInfo.MapInfos.TryGetValue(NetworkMgr.Instance.MapId, out SparkAge.Core.StaticInfos.MapInfo mapInfo)
+                ? mapInfo
+                : null;
+
+            foreach (var slot in NetworkMgr.Instance.Slots)
             {
+                CharacterInfo character = staticInfo.CharacterInfos.TryGetValue(slot.CharacterId, out CharacterInfo found)
+                    ? found
+                    : FirstCharacter(staticInfo);
+
                 gameInfo.PlayerInfos.Add(new PlayerInfo
                 {
                     Id = slot.PlayerId,
-                    Name = slot.Name,
-                    CharacterInfo = ConfigMgr.Instance.StaticInfo.CharacterInfos[slot.CharacterId],
+                    Name = string.IsNullOrEmpty(slot.Name) ? "玩家" + slot.PlayerId : slot.Name,
+                    CharacterInfo = character,
                     IsAi = slot.isAI
                 });
             }
 
             gameInfo.RebuildIndex();
+        }
+
+        /// <summary>配置里第一个角色，兜底用</summary>
+        private static CharacterInfo FirstCharacter(SparkAge.Core.StaticInfos.StaticInfo staticInfo)
+        {
+            foreach (var pair in staticInfo.CharacterInfos)
+                return pair.Value;
+
+            return null;
         }
         private void BuildModelAndView()
         {

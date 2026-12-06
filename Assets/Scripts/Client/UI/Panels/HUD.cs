@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,7 +24,14 @@ namespace SparkAge.View.UI
 
         public void InitMyInfo(Core.PlayerInfo info)
         {
-            txtMyInfo.SetText("{0}\n" + info.Name + "\n" + info.CharacterInfo.Name, info.Id);
+            if (info == null)
+            {
+                txtMyInfo.SetText("ID: ?\n昵称: ?\n角色: ?");
+                return;
+            }
+
+            string character = info.CharacterInfo != null ? info.CharacterInfo.Name : "?";
+            txtMyInfo.SetText("{0}\n" + info.Name + "\n" + character, info.Id);
         }
         public void UpdateHUD(string name, string characterName, int turnNum)
         {
