@@ -1,5 +1,9 @@
 using SparkAge.Client;
+using SparkAge.Core;
+using SparkAge.Core.Cities;
+using SparkAge.Core.Hex;
 using SparkAge.Core.Save;
+using SparkAge.Core.Units;
 using SparkAge.Protocol;
 using SparkAge.View.UI;
 using UnityEngine;
@@ -62,6 +66,9 @@ namespace SparkAge.Controller
                 return;
             }
 
+            // 快照里带玩家名字/角色/AI 标记，重建一次 gameInfo，否则 HUD 会显示旧的槽位信息
+            BuildGameInfo();
+
             unitView.ClearAll();
             cityView.ClearAll();
             selectionView.ClearSelectionState();
@@ -75,6 +82,34 @@ namespace SparkAge.Controller
             UI?.ShowPanel<HUD>()?.UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
 
             Debug.Log($"[Reconnect] 世界已同步：回合 {state.TurnNumber}，单位 {state.AllUnits.Count}，城市 {state.AllCities.Count}");
+
+            // 重连不走"初始移民"事件，镜头要显式对准自己的地盘
+            FocusCameraOnOwn();
+        }
+
+        /// <summary>把镜头对准自己的单位（没有就城市，再没有就地图中心）</summary>
+        private void FocusCameraOnOwn()
+        {
+            if (CameraController == null || state == null)
+                return;
+
+            HexCoord hex;
+
+            Unit own = state.AllUnits.Find(u => u.Owner == MyPlayerId && !u.IsDead);
+
+            if (own != null)
+                hex = own.Position;
+            else
+            {
+                City ownCity = state.AllCities.Find(c => c.Owner == MyPlayerId);
+
+                if (ownCity != null)
+                    hex = ownCity.Position;
+                else
+                    hex = state.GetMapKeyPos().Item1;
+            }
+
+            CameraController.FocusOn(hex, hexSize);
         }
     }
 }

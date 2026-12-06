@@ -38,7 +38,18 @@ namespace SparkAge.View
             this.target = HexLayout.HexToPixel(center, hexSize, 0);
             transform.rotation = Quaternion.Euler(pitch, 0, 0);
 
+            // 立即把相机摆到位。之前只在拖动/缩放时才写 transform.position，
+            // 于是读档、重连这种没触发"初始移民"事件的路径会停在场景默认位置，画面空白。
+            transform.position = this.target - transform.forward * distance;
+
             EventCenter.Instance.AddListener<InitialSettlers>(OnInitialSettlers);
+        }
+
+        /// <summary>把镜头对准某个格子（读档/重连后定位到自己的单位或城市）</summary>
+        public void FocusOn(HexCoord hex, float hexSize)
+        {
+            target = HexLayout.HexToPixel(hex, hexSize, 0);
+            transform.position = target - transform.forward * distance;
         }
         void LateUpdate()
         {

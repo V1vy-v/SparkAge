@@ -137,9 +137,16 @@ namespace SparkAge.Controller.Network
             }
 
             // 1) 重连：令牌能对上就回到原槽位，并把当前世界补给它
-            if (registry.TryReconnect(msg.Token, conn.connectionId, out SlotData back))
+            if (registry.TryReconnect(msg.Token, conn.connectionId, out SlotData back, out int replacedConn))
             {
                 Debug.Log($"[Reconnect] 玩家 {back.PlayerId}（{back.Name}）已重连");
+
+                // 旧连接还没被服务端判定断开时，槽位会同时挂两条连接：踢掉旧的，否则会来回抢
+                if (replacedConn >= 0 && NetworkServer.connections.TryGetValue(replacedConn, out NetworkConnectionToClient oldConn))
+                {
+                    Debug.Log($"[Reconnect] 断开重复连接 {replacedConn}");
+                    oldConn.Disconnect();
+                }
 
                 // Reconnecting 让客户端直接回对局，不弹房间面板
                 conn.Send(new PlayerIdMsg { PlayerId = back.PlayerId, Reconnecting = InMatch });
@@ -343,7 +350,15 @@ namespace SparkAge.Controller.Network
             try
             {
                 GameSnapshot snapshot = JsonConvert.DeserializeObject<GameSnapshot>(msg.Payload);
+
                 pendingSnapshot = snapshot;
+
+                // 重连时服务端只发快照，不带房间槽位表：用快照里的玩家补齐名字/角色/是否 AI，
+                // 否则 gameInfo 里全是默认的 AI/随机，HUD 和选中信息都会错。
+                mapSeed = snapshot.MapSeed;
+                mapId = snapshot.MatchId;
+                registry.LoadFromSnapshot(snapshot.Players);
+
                 networkInput?.ApplySnapshot(snapshot);
             }
             catch (System.Exception e)

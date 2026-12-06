@@ -108,15 +108,29 @@ namespace SparkAge.Server
         /// <summary>重连：按令牌找回原来的槽位并重新绑定连接</summary>
         public bool TryReconnect(string token, int connectionId, out SlotData slot)
         {
+            return TryReconnect(token, connectionId, out slot, out _);
+        }
+
+        /// <summary>
+        /// 重连：按令牌找回槽位。若该槽位还绑着一条旧连接（旧连接尚未被服务端判定断开），
+        /// 直接把槽位改绑到新连接，并通过 <paramref name="replacedConnectionId"/> 告诉调用方踢掉它。
+        /// 否则会出现"令牌对、但槽位仍被占用 → 拒绝 → 客户端再连"的死循环。
+        /// </summary>
+        public bool TryReconnect(string token, int connectionId, out SlotData slot, out int replacedConnectionId)
+        {
             slot = default;
+            replacedConnectionId = -1;
 
             if (string.IsNullOrEmpty(token))
                 return false;
 
             for (int i = 0; i < slots.Length; i++)
             {
-                if (slotTokens[i] != token || slotConns[i] >= 0)
+                if (slotTokens[i] != token)
                     continue;
+
+                if (slotConns[i] >= 0 && slotConns[i] != connectionId)
+                    replacedConnectionId = slotConns[i];
 
                 slotConns[i] = connectionId;
                 slot = slots[i];

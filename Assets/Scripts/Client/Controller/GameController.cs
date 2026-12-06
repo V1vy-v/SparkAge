@@ -140,6 +140,11 @@ namespace SparkAge.Controller
         /// <summary>读档开局：世界已经是快照里的样子，只为现有单位/城市补出表现</summary>
         private void ResumeFromSnapshot()
         {
+            // 快照可能在 Awake 之后、Start 之前就到了（ApplySnapshot 已经铺过一次视图）：
+            // 先清再铺，保证同一单位只有一个表现对象，否则血条会叠在一起。
+            unitView.ClearAll();
+            cityView.ClearAll();
+
             unitView.SpawnAll();
             cityView.SpawnAll();
 
@@ -148,6 +153,9 @@ namespace SparkAge.Controller
 
             flow.EnterPlayerTurn();
             UI?.ShowPanel<HUD>()?.UpdateHUD(curPlayerName, curCharacterName, state.TurnNumber);
+
+            // 读档/重连没有"初始移民"事件，镜头需要显式定位
+            FocusCameraOnOwn();
         }
         private void Update()
         {
