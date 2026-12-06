@@ -148,6 +148,10 @@ namespace SparkAge.Controller.Network
                     oldConn.Disconnect();
                 }
 
+                // 重连后客户端指令序号会从头开始，必须清掉旧记录，
+                // 否则新指令全被当作"重复/过期"丢弃 —— 表现就是点了没反应、回合推不动
+                gameServer?.Router.ResetPlayer(back.PlayerId);
+
                 // Reconnecting 让客户端直接回对局，不弹房间面板
                 conn.Send(new PlayerIdMsg { PlayerId = back.PlayerId, Reconnecting = InMatch });
 
@@ -260,8 +264,14 @@ namespace SparkAge.Controller.Network
             int playerId = registry.PlayerIdOf(conn.connectionId);
 
             // 对局校验 + 去重 + 还原命令，全部交给服务端路由
-            if (!gameServer.Router.TryAccept(playerId, msg, out Command command))
+            if (!gameServer.Router.TryAccept(playerId, msg, out Command command, out string reason))
+            {
+                // 别再静默丢弃：玩家点了没反应是最难查的问题
+                if (!string.IsNullOrEmpty(reason))
+                    conn.Send(new TipMsg { Tip = reason });
+
                 return;
+            }
 
             ExecuteAndBroadcast(command, conn);
         }
