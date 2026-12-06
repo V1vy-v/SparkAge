@@ -36,6 +36,7 @@ namespace SparkAge.Controller
             presenter.Present(msg.Hint);
 
             SetPendingEndState(msg);
+            HandleGameOver(msg);
         }
 
         /// <summary>
@@ -45,6 +46,37 @@ namespace SparkAge.Controller
         public void PresentLocal(GameUpdateMsg msg)
         {
             presenter.Present(msg.Hint);
+
+            HandleGameOver(msg);
+        }
+
+        /// <summary>
+        /// 结算收尾：弹面板 + 按新归属重建视图（城市换主后颜色/血条要跟着变）。
+        /// 之前只有"攻城成功"那条路径会弹面板，走别的指令（如调试指令）结束时不会弹，血条就留在屏幕上。
+        /// </summary>
+        private bool gameOverHandled;
+
+        private void HandleGameOver(GameUpdateMsg msg)
+        {
+            if (!msg.IsGameOver || state == null || gameOverHandled)
+                return;
+
+            gameOverHandled = true;
+
+            flow.EnterGameOver();
+
+            selectionView.ClearSelectionState();
+            UI?.GetPanel<SelCityPanel>()?.HideMe();
+            UI?.GetPanel<SelUnitPanel>()?.HideMe();
+
+            // 归属变化不是增量事件能覆盖的：整体重建一遍
+            unitView.ClearAll();
+            cityView.ClearAll();
+            unitView.SpawnAll();
+            cityView.SpawnAll();
+            UI?.WorldBars?.Rebuild();
+
+            UI?.ShowPanel<GameOverPanel>()?.SetGameRes(msg.WinnerId == MyPlayerId);
         }
 
         /// <summary>
