@@ -1,4 +1,4 @@
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using SparkAge.Core;
 using SparkAge.Core.Cities;
 using SparkAge.Core.Commands;
@@ -48,7 +48,7 @@ public class DebugCommandTests
 
         var result = executor.Execute(new DebugEliminateAiCommand(1));
 
-        Assert.AreEqual(GameState.ExecuteResultType.GameUpdate, result.Type, "应返回一次世界更新");
+        Assert.AreEqual(ExecuteResultType.GameUpdate, result.Type, "应返回一次世界更新");
 
         Assert.IsFalse(state.IsPlayerAlive(2), "AI 应已出局");
         Assert.IsTrue(state.IsPlayerAlive(1), "主机应仍存活");
@@ -73,6 +73,6 @@ public class DebugCommandTests
 
         var result = new CommandExecutor(state).Execute(new DebugEliminateAiCommand(1));
 
-        Assert.AreEqual(GameState.ExecuteResultType.Tip, result.Type);
+        Assert.AreEqual(ExecuteResultType.Tip, result.Type);
     }
 }
