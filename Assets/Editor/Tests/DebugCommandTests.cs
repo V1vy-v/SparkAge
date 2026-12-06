@@ -1,4 +1,4 @@
-﻿using NUnit.Framework;
+using NUnit.Framework;
 using SparkAge.Core;
 using SparkAge.Core.Cities;
 using SparkAge.Core.Commands;
@@ -29,11 +29,9 @@ public class DebugCommandTests
         info.RebuildIndex();
 
         var state = new GameState(info, staticInfo);
-        state.Init(4321);
+        state.Init(4321);   // Init 会按 gameInfo.PlayerInfos 建好玩家（1 = 主机，2 = AI）
 
-        state.AddPlayer(new PlayerState(1, "Host", staticInfo.CharacterInfos[1], isAi: false));
-        state.AddPlayer(new PlayerState(2, "AI", staticInfo.CharacterInfos[1], isAi: true));
-
+        // 给 AI 一座城市和一个单位，便于验证"城市移交 + 出局"
         state.AddCity(new City(1, 2, "AI City", new HexCoord(3, 3), staticInfo.CityInfos[ConfigIds.DefaultCity]));
         state.AddUnit(new Unit(1, 2, new HexCoord(4, 4), staticInfo.UnitInfos[UnitType.Warrior]));
 

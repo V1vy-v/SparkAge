@@ -5,11 +5,12 @@ using UnityEngine;
 namespace SparkAge.Client
 {
     /// <summary>
-    /// 实例身份：区分"同一台机器上的不同游戏实例"（主实例 / ParrelSync 克隆 / 不同构建）。
-    /// 昵称、音量、会话令牌、存档目录都挂在它下面，避免双开端互相覆盖。
+    /// 实例身份：区分"同一台机器上的不同游戏实例"（主实例 / ParrelSync 克隆 / 同一 exe 双开）。
+    /// 昵称、音量、会话令牌、存档目录都挂在它下面，避免多开互相覆盖。
     ///
-    /// 后缀来源：应用数据路径的哈希（主实例与克隆的工程路径不同 → 后缀不同）。
-    /// 同一个可执行文件双击两次仍会共享，需要区分时用命令行 `-instance B` 覆盖。
+    /// 后缀来源：应用数据路径的哈希（不同工程 / 不同安装目录 → 后缀不同）。
+    /// 同一个 exe 双开时路径相同，靠"启动时抢占实例锁"自动加序号（-2、-3），
+    /// 于是两个进程各自有一套昵称、令牌与存档；需要固定身份时用 `-instance B` 显式指定。
     /// </summary>
     public static class InstanceIdentity
     {
@@ -17,8 +18,11 @@ namespace SparkAge.Client
 
         private static string suffix;
 
-        /// <summary>当前实例的后缀，如 p1a2b3c4d</summary>
-        public static string Suffix => suffix ??= MakeSuffix(Application.dataPath, ReadArgument(OverrideArgument));
+        /// <summary>持有实例锁，进程存活期间不释放（OS 在进程退出时自动释放）</summary>
+        private static FileStream instanceLock;
+
+        /// <summary>当前实例的后缀，如 p1a2b3c4d 或 p1a2b3c4d-2</summary>
+        public static string Suffix => suffix ??= AcquireSuffix();
 
         /// <summary>给 PlayerPrefs 键加实例后缀</summary>
         public static string Key(string key) => key + "." + Suffix;
@@ -35,6 +39,87 @@ namespace SparkAge.Client
         }
 
         private static bool saveDirectoryReady;
+
+        /// <summary>
+        /// 取一个未被占用的实例后缀：先试基础后缀，被占用就依次试 -2、-3。
+        /// 用独占文件锁实现，进程崩溃时锁由系统回收，不会留下"永远被占用"的假状态。
+        /// </summary>
+        private static string AcquireSuffix()
+        {
+            string overridden = ReadArgument(OverrideArgument);
+            string baseSuffix = MakeSuffix(Application.dataPath, overridden);
+
+            // 显式指定 -instance 时不做自动加序号：调用方要的就是固定身份
+            if (!string.IsNullOrWhiteSpace(overridden))
+                return baseSuffix;
+
+            for (int i = 1; i <= MaxInstanceSlots; i++)
+            {
+                string candidate = i == 1 ? baseSuffix : baseSuffix + "-" + i;
+
+                if (TryLock(candidate))
+                    return candidate;
+            }
+
+            // 极端情况：同机开超过上限，退化成随机后缀（本次会话仍可用，只是不跨重启）
+            string fallback = baseSuffix + "-" + Guid.NewGuid().ToString("N").Substring(0, 4);
+            TryLock(fallback);
+            return fallback;
+        }
+
+        private const int MaxInstanceSlots = 4;
+
+        private static bool TryLock(string candidate)
+        {
+            try
+            {
+                string path = Path.Combine(Path.GetTempPath(), "SparkAge_instance_" + candidate + ".lock");
+
+                instanceLock = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                RegisterReleaseHooks();
+                return true;
+            }
+            catch (IOException)
+            {
+                return false;   // 已被别的进程占用
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("InstanceIdentity: 实例锁创建失败 " + e.Message);
+                return true;    // 锁不可用时退回"共享身份"，至少能启动
+            }
+        }
+
+        private static bool releaseHooksRegistered;
+
+        /// <summary>
+        /// 退出时释放锁。必须做：编辑器里退出 Play 后再进，旧句柄若还占着，
+        /// 本次就会误判成"第二个实例"，把玩家分到 -2 后缀、看不到自己的存档。
+        /// </summary>
+        private static void RegisterReleaseHooks()
+        {
+            if (releaseHooksRegistered)
+                return;
+
+            releaseHooksRegistered = true;
+
+            AppDomain.CurrentDomain.DomainUnload += (_, __) => ReleaseLock();
+            Application.quitting += ReleaseLock;
+        }
+
+        private static void ReleaseLock()
+        {
+            try
+            {
+                instanceLock?.Dispose();
+            }
+            catch (Exception)
+            {
+                // 忽略：进程退出阶段
+            }
+
+            instanceLock = null;
+        }
 
         private static void EnsureSaveDirectory(string directory)
         {
