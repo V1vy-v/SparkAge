@@ -26,6 +26,13 @@ namespace SparkAge.Config
 
         private void Awake()
         {
+            // 场景重载会再出现一个：保留先创建的那个，避免 DontDestroyOnLoad 里堆多个
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
             instance = this;
             DontDestroyOnLoad(gameObject);
             BuildStaticInfo();
